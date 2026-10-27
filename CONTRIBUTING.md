@@ -10,13 +10,13 @@
 
 En anglais, courts, avec un préfixe qui dit le type de changement :
 
-| Préfixe | Quand |
-|---|---|
-| `feat:` | nouvelle fonctionnalité |
-| `fix:` | correction de bug |
-| `docs:` | documentation |
+| Préfixe     | Quand                                                |
+| ----------- | ---------------------------------------------------- |
+| `feat:`     | nouvelle fonctionnalité                              |
+| `fix:`      | correction de bug                                    |
+| `docs:`     | documentation                                        |
 | `refactor:` | réorganisation du code sans changer son comportement |
-| `chore:` | config, dépendances, outils |
+| `chore:`    | config, dépendances, outils                          |
 
 Exemples : `feat: add eraser tool`, `fix: reject empty username`.
 
@@ -31,6 +31,7 @@ Exemples : `feat: add eraser tool`, `fix: reject empty username`.
 ### Checklist avant de demander une relecture
 
 - [ ] L'app se lance sans erreur.
+- [ ] `npm run lint` et `npm run format:check` passent.
 - [ ] Aucune erreur ni warning dans la console de Chrome (le sujet le vérifie).
 - [ ] Pas de `console.log` oublié.
 - [ ] Les formulaires sont validés côté front et côté back.

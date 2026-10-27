@@ -1,4 +1,4 @@
-*This project has been created as part of the 42 curriculum by judescha, julifern, aaitbrah, alaualik.*
+_This project has been created as part of the 42 curriculum by judescha, julifern, aaitbrah, alaualik._
 
 # ft_transcendence
 
@@ -22,12 +22,12 @@ TODO: which tasks and which parts of the project AI was used for.
 
 ## Team Information
 
-| Login | Role(s) | Responsibilities |
-|---|---|---|
-| judescha | Tech Lead, Developer | Docker, reverse proxy, database, ORM, auth, real-time server, AI moderation |
-| julifern | Developer | Drawing canvas, stroke sync, collaborative canvas |
+| Login    | Role(s)                                   | Responsibilities                                                                            |
+| -------- | ----------------------------------------- | ------------------------------------------------------------------------------------------- |
+| judescha | Tech Lead, Developer                      | Docker, reverse proxy, database, ORM, auth, real-time server, AI moderation                 |
+| julifern | Developer                                 | Drawing canvas, stroke sync, collaborative canvas                                           |
 | aaitbrah | Product Owner, Project Manager, Developer | UI kit, legal pages, profile and OAuth, friends, chat, notifications, README and task board |
-| alaualik | Developer | Drawing save and export, file management, gallery and search, gamification |
+| alaualik | Developer                                 | Drawing save and export, file management, gallery and search, gamification                  |
 
 ## Project Management
 
@@ -47,22 +47,22 @@ TODO: each feature, who worked on it, and what it does.
 
 ## Modules
 
-| Module | Type | Points |
-|---|---|---|
-| Frontend and backend frameworks | Major | 2 |
-| Real-time features (WebSockets) | Major | 2 |
-| User interaction (chat, profile, friends) | Major | 2 |
-| Standard user management | Major | 2 |
-| Real-time collaborative features | Minor | 1 |
-| ORM | Minor | 1 |
-| Remote authentication (OAuth 2.0) | Minor | 1 |
-| Two-Factor Authentication (2FA) | Minor | 1 |
-| Gamification (daily challenge, leaderboard, badges) | Minor | 1 |
-| File upload and management | Minor | 1 |
-| Content moderation AI | Minor | 1 |
-| Advanced search | Minor | 1 |
-| Support for additional browsers | Minor | 1 |
-| **Total** | | **17** |
+| Module                                              | Type  | Points |
+| --------------------------------------------------- | ----- | ------ |
+| Frontend and backend frameworks                     | Major | 2      |
+| Real-time features (WebSockets)                     | Major | 2      |
+| User interaction (chat, profile, friends)           | Major | 2      |
+| Standard user management                            | Major | 2      |
+| Real-time collaborative features                    | Minor | 1      |
+| ORM                                                 | Minor | 1      |
+| Remote authentication (OAuth 2.0)                   | Minor | 1      |
+| Two-Factor Authentication (2FA)                     | Minor | 1      |
+| Gamification (daily challenge, leaderboard, badges) | Minor | 1      |
+| File upload and management                          | Minor | 1      |
+| Content moderation AI                               | Minor | 1      |
+| Advanced search                                     | Minor | 1      |
+| Support for additional browsers                     | Minor | 1      |
+| **Total**                                           |       | **17** |
 
 TODO: for each module, why it was chosen, how it was implemented, and who worked on it.
 
