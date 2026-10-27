@@ -1,0 +1,51 @@
+# Contribuer
+
+## Branches
+
+- `main` doit toujours marcher. On ne pousse jamais directement dessus, et jamais de force push.
+- Une branche par tâche, créée depuis `main` à jour : `feat/canvas-toolbar`, `fix/login-error`, `docs/readme-stack`.
+- Une branche vit quelques jours au plus. Plus elle vit longtemps, plus les conflits sont gros.
+
+## Commits
+
+En anglais, courts, avec un préfixe qui dit le type de changement :
+
+| Préfixe | Quand |
+|---|---|
+| `feat:` | nouvelle fonctionnalité |
+| `fix:` | correction de bug |
+| `docs:` | documentation |
+| `refactor:` | réorganisation du code sans changer son comportement |
+| `chore:` | config, dépendances, outils |
+
+Exemples : `feat: add eraser tool`, `fix: reject empty username`.
+
+## Pull requests
+
+1. Mettre la branche à jour : `git pull origin main`, puis régler les conflits s'il y en a.
+2. Vérifier la checklist ci-dessous.
+3. Ouvrir la PR vers `main`. Son titre suit le format des commits, car il devient le message du commit final. Dans la description : ce qui change, comment le tester, et `Closes #12` si la PR termine une issue.
+4. Une autre personne relit avant le merge. Les PR qui touchent l'API, la base de données ou l'auth sont relues par Jules.
+5. Merger avec **Squash and merge**, puis supprimer la branche.
+
+### Checklist avant de demander une relecture
+
+- [ ] L'app se lance sans erreur.
+- [ ] Aucune erreur ni warning dans la console de Chrome (le sujet le vérifie).
+- [ ] Pas de `console.log` oublié.
+- [ ] Les formulaires sont validés côté front et côté back.
+
+## Issues
+
+- Une tâche = une issue, assignée à quelqu'un.
+- Labels : `bug`, `enhancement`, `documentation`, et `proposal` pour une idée faisable que l'équipe doit encore valider.
+- Kolgou tient le tableau des tâches.
+
+## Secrets
+
+- Jamais de `.env` dans git.
+- Chaque nouvelle variable d'environnement va dans `.env.example`, avec une valeur d'exemple.
+
+## Langue
+
+Code, commits et README en anglais. Issues, PR et discussions en français.
