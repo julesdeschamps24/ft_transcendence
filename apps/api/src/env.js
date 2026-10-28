@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { logger } from "./logger.js";
 
 const envSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
@@ -7,8 +8,9 @@ const envSchema = z.object({
 const result = envSchema.safeParse(process.env);
 
 if (!result.success) {
-  console.error(
-    `Invalid environment variables:\n${z.prettifyError(result.error)}`,
+  logger.fatal(
+    { errors: z.flattenError(result.error).fieldErrors },
+    "Invalid environment variables",
   );
   process.exit(1);
 }
