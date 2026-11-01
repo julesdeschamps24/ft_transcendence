@@ -10,9 +10,19 @@ RUN npm ci --workspace=@repo/web
 COPY apps/web apps/web
 RUN npm run build --workspace=@repo/web
 
+# Self-signed certificate for localhost, made at build time
+FROM ${NGINX_IMAGE} AS cert
+USER root
+RUN apk add --no-cache openssl \
+  && openssl req -x509 -newkey rsa:2048 -nodes -days 365 \
+    -keyout /tmp/key.pem -out /tmp/cert.pem \
+    -subj "/CN=localhost" \
+    -addext "subjectAltName=DNS:localhost,IP:127.0.0.1"
+
 FROM ${NGINX_IMAGE}
+COPY --from=cert --chown=nginx:nginx /tmp/key.pem /tmp/cert.pem /etc/nginx/certs/
 COPY apps/web/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/apps/web/dist /usr/share/nginx/html
-EXPOSE 8080
+EXPOSE 8443
 HEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=3 \
-  CMD ["wget", "-q", "--spider", "http://127.0.0.1:8080/"]
+  CMD ["wget", "-q", "--spider", "--no-check-certificate", "https://127.0.0.1:8443/"]
