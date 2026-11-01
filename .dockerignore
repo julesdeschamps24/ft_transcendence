@@ -1,0 +1,7 @@
+# Everything is excluded, then only what the images need is added back.
+# Keeps node_modules, .env and local files out of every image.
+*
+!package.json
+!package-lock.json
+!apps/api/package.json
+!apps/api/src
