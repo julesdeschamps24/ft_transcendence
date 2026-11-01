@@ -1,0 +1,21 @@
+# Run everything: docker compose up --build
+# Then open https://localhost:8443
+name: ft_transcendence
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    ports:
+      - "8443:8443"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
