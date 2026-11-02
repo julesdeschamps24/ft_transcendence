@@ -23,7 +23,9 @@ Copy the example environment file, then set a password for the database:
 cp .env.example .env
 ```
 
-`docker compose` refuses to start while `POSTGRES_PASSWORD` is empty. The password is only read when the database is created: to change it later, delete the database with `docker compose down -v`.
+`docker compose` refuses to start while `POSTGRES_PASSWORD` is empty. Use letters and digits only. The password is only read when the database is created: to change it later, delete the database with `docker compose down -v`.
+
+For development without Docker, also replace `PASSWORD` in `DATABASE_URL` with the same password.
 
 ### Run
 
@@ -41,12 +43,14 @@ Run the front and the API on your machine, with hot reload, and only the databas
 
 ```bash
 npm ci
-docker compose up -d db
+docker compose up -d --build migrate
 npm run dev --workspace=@repo/api
 npm run dev --workspace=@repo/web
 ```
 
-Run the API and the front in two terminals, then open <http://localhost:5173>. Calls to `/api` are forwarded to the API on port 3000.
+The second command starts the database and applies the migrations; run it again after pulling new ones. Run the API and the front in two terminals, then open <http://localhost:5173>. Calls to `/api` are forwarded to the API on port 3000.
+
+To change the database schema, see [CONTRIBUTING.md](CONTRIBUTING.md#base-de-données).
 
 ## Resources
 
