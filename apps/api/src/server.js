@@ -1,4 +1,5 @@
 import app from "./app.js";
+import { prisma } from "./db.js";
 import { env } from "./env.js";
 import { logger } from "./logger.js";
 
@@ -13,9 +14,16 @@ const server = app.listen(env.PORT, (err) => {
 // Docker sends SIGTERM to stop the container, Ctrl+C sends SIGINT
 function shutdown(signal) {
   logger.info({ signal }, "API shutting down");
-  server.close((err) => {
+  server.close(async (err) => {
     if (err) {
       logger.error({ err }, "API failed to shut down cleanly");
+      process.exit(1);
+    }
+    // Closes the connections to Postgres once no request is running
+    try {
+      await prisma.$disconnect();
+    } catch (dbErr) {
+      logger.error({ err: dbErr }, "API failed to close database connections");
       process.exit(1);
     }
     process.exit(0);

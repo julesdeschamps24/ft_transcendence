@@ -1,5 +1,11 @@
 // Database schema. After a change, run: npm run db:migrate --workspace=@repo/api
 
+// The client is generated from this file into apps/api/generated (not in git)
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
 datasource db {
   provider = "postgresql"
 }
