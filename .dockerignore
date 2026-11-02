@@ -5,6 +5,8 @@
 !package-lock.json
 !apps/api/package.json
 !apps/api/src
+!apps/api/prisma.config.js
+!apps/api/prisma
 !apps/web/package.json
 !apps/web/index.html
 !apps/web/vite.config.js

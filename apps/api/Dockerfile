@@ -5,13 +5,31 @@ FROM ${NODE_IMAGE} AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY apps/api/package.json apps/api/
-RUN npm ci --omit=dev --workspace=@repo/api
+# The Prisma CLI is an optional peer of @prisma/client: npm keeps it
+# unless optional packages are left out too
+RUN npm ci --omit=dev --omit=optional --workspace=@repo/api
+
+# With the Prisma CLI: generates the client, and runs as the migrate service
+FROM ${NODE_IMAGE} AS migrate
+WORKDIR /app
+COPY package.json package-lock.json ./
+COPY apps/api/package.json apps/api/
+RUN npm ci --workspace=@repo/api
+COPY apps/api/prisma.config.js apps/api/
+COPY apps/api/prisma apps/api/prisma
+WORKDIR /app/apps/api
+# prisma.config.js requires DATABASE_URL, even just to generate.
+# Nothing connects here, so a fake address is enough.
+RUN DATABASE_URL=postgresql://build@localhost/build /app/node_modules/.bin/prisma generate
+USER node
+CMD ["/app/node_modules/.bin/prisma", "migrate", "deploy"]
 
 FROM ${NODE_IMAGE}
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=deps /app/node_modules node_modules
 COPY apps/api/package.json apps/api/
+COPY --from=migrate /app/apps/api/generated apps/api/generated
 COPY apps/api/src apps/api/src
 WORKDIR /app/apps/api
 USER node
