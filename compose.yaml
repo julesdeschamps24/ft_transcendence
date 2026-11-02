@@ -1,0 +1,46 @@
+# Run everything: docker compose up --build
+# Then open https://localhost:8443
+name: ft_transcendence
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    ports:
+      - "8443:8443"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: postgres:18.4-trixie@sha256:a02db8cac496f15b094798a38254f14d6e00741f709360e5e00bb6668ea31636
+    environment:
+      POSTGRES_USER: transcendence
+      POSTGRES_DB: transcendence
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    # Only reachable from this machine, for npm run dev and database tools
+    ports:
+      - "127.0.0.1:5432:5432"
+    # Postgres 18 keeps its data under /var/lib/postgresql/18/docker
+    volumes:
+      - db-data:/var/lib/postgresql
+    # Over TCP: the temporary server used during first start only listens
+    # on the socket, so it is not mistaken for the real one
+    healthcheck:
+      test: pg_isready -h 127.0.0.1 -U transcendence -d transcendence
+      interval: 10s
+      timeout: 3s
+      start_period: 10s
+      retries: 3
+    restart: unless-stopped
+
+volumes:
+  db-data:

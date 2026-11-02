@@ -1,0 +1,13 @@
+# Everything is excluded, then only what the images need is added back.
+# Keeps node_modules, .env and local files out of every image.
+*
+!package.json
+!package-lock.json
+!apps/api/package.json
+!apps/api/src
+!apps/web/package.json
+!apps/web/index.html
+!apps/web/vite.config.js
+!apps/web/nginx.conf
+!apps/web/src
+!apps/web/public

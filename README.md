@@ -10,7 +10,43 @@ TODO: project name and key features.
 
 ## Instructions
 
-TODO: prerequisites (software and versions), `.env` setup from `.env.example`, and the single command to run the project.
+### Prerequisites
+
+- Docker Engine with the Compose plugin (`docker compose`, not `docker-compose`).
+- For development without Docker only: Node.js 22.22 or later, and npm.
+
+### Setup
+
+Copy the example environment file, then set a password for the database:
+
+```bash
+cp .env.example .env
+```
+
+`docker compose` refuses to start while `POSTGRES_PASSWORD` is empty. The password is only read when the database is created: to change it later, delete the database with `docker compose down -v`.
+
+### Run
+
+```bash
+docker compose up --build
+```
+
+Then open <https://localhost:8443>. The certificate is self-signed, so the browser shows a warning the first time: accept it to continue.
+
+Stop everything with `docker compose down`. The database is kept in a Docker volume; `docker compose down -v` deletes it too.
+
+### Development
+
+Run the front and the API on your machine, with hot reload, and only the database in Docker:
+
+```bash
+npm ci
+docker compose up -d db
+npm run dev --workspace=@repo/api
+npm run dev --workspace=@repo/web
+```
+
+Run the API and the front in two terminals, then open <http://localhost:5173>. Calls to `/api` are forwarded to the API on port 3000.
 
 ## Resources
 
