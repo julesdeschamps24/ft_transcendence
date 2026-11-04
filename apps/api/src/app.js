@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import express from "express";
 import { pinoHttp } from "pino-http";
+import { prisma } from "./db.js";
 import { logger } from "./logger.js";
 
 const app = express();
@@ -27,7 +28,20 @@ app.use(
 );
 app.use(express.json());
 
+// Liveness: the process answers. Cheap, Docker calls it every 10 s.
 app.get("/api/health", (req, res) => {
+  res.json({ status: "ok" });
+});
+
+// Readiness: the API can also reach the database
+app.get("/api/ready", async (req, res) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+  } catch (err) {
+    // pino-http logs res.err with the request
+    res.err = err;
+    return res.status(503).json({ error: "DB_UNAVAILABLE" });
+  }
   res.json({ status: "ok" });
 });
 
