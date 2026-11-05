@@ -3,6 +3,7 @@ import express from "express";
 import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
 import { prisma } from "./db.js";
+import { closeBoard, removeFromBoard } from "./realtime.js";
 import { validateBody } from "./validate.js";
 
 // Drawing boards. Mounted behind requireAuth: req.user is always set.
@@ -188,6 +189,8 @@ boardsRouter.delete("/:id/members/:userId", async (req, res) => {
   if (count === 0) {
     return res.status(404).json({ error: "MEMBER_NOT_FOUND" });
   }
+  // Their tabs open on the board leave it now, not at the next reload
+  await removeFromBoard(board.id, userId);
   res.status(204).end();
 });
 
@@ -201,5 +204,6 @@ boardsRouter.delete("/:id", async (req, res) => {
     return res.status(403).json({ error: "NOT_OWNER" });
   }
   await prisma.board.delete({ where: { id: board.id } });
+  await closeBoard(board.id);
   res.status(204).end();
 });
