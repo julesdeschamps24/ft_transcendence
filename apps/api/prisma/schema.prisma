@@ -15,20 +15,22 @@ datasource db {
 // Ids are random strings that Better Auth generates.
 
 model User {
-  id              String    @id
-  email           String    @unique
-  emailVerified   Boolean   @default(false)
+  id              String        @id
+  email           String        @unique
+  emailVerified   Boolean       @default(false)
   // Display name. Better Auth requires it, the front sends the username.
   name            String
   // Unique, stored in lowercase by the username plugin
-  username        String    @unique
+  username        String        @unique
   // The username as typed, with its capital letters
   displayUsername String?
   image           String?
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
   sessions        Session[]
   accounts        Account[]
+  ownedBoards     Board[]
+  boards          BoardMember[]
 }
 
 // One row per signed-in browser. The cookie holds the token.
@@ -77,4 +79,31 @@ model Verification {
   updatedAt  DateTime @updatedAt
 
   @@index([identifier])
+}
+
+// A drawing board. Whoever has its code joins it and becomes a member.
+model Board {
+  id        String        @id @default(uuid())
+  title     String
+  // Invitation code, 8 characters. Only the owner sees it and can change it.
+  code      String        @unique
+  ownerId   String
+  owner     User          @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  members   BoardMember[]
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  @@index([ownerId])
+}
+
+// Who may open a board. The owner is a member too.
+model BoardMember {
+  boardId  String
+  board    Board    @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  userId   String
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  joinedAt DateTime @default(now())
+
+  @@id([boardId, userId])
+  @@index([userId])
 }
