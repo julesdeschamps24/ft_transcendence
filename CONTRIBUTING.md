@@ -50,6 +50,7 @@ Le schéma est dans `apps/api/prisma/schema.prisma`. Pour le changer :
 2. Créer la migration, avec un nom qui dit ce qu'elle fait :
    `npm run db:migrate --workspace=@repo/api -- --name add_drawing`
    Elle est appliquée sur ta base locale et le client Prisma est régénéré.
+   Pas `npx prisma migrate dev` tout seul : depuis Prisma 7, il ne régénère plus le client, et Better Auth vérifie ses tables dans le client au démarrage.
 3. Relire le SQL créé dans `apps/api/prisma/migrations/`.
 4. Commiter `schema.prisma` et le nouveau dossier de migration ensemble, dans la même PR.
 
@@ -59,6 +60,28 @@ Règles :
 - Après un `git pull` qui apporte des migrations : `docker compose up -d --build migrate`.
 - Pas de `prisma db push` ni de `prisma init` : on passe toujours par les migrations.
 - `prisma`, `@prisma/client` et `@prisma/adapter-pg` restent à la même version exacte. Ne jamais suivre l'encadré qui propose `npm i prisma@latest` : `latest` pointe vers une version de test.
+- `User`, `Session`, `Account` et `Verification` sont les tables de Better Auth : ne pas renommer ni supprimer leurs champs. Un champ ajouté à `User` doit être optionnel (`String?`) ou avoir un `@default`, sinon toutes les routes d'auth échouent.
+
+## Auth
+
+Côté front, tout est dans [docs/auth.md](docs/auth.md).
+
+Côté API, une route réservée aux utilisateurs connectés passe par `requireAuth`. Sans session valide, elle répond 401 `{ "error": "UNAUTHENTICATED" }` et la route n'est pas appelée :
+
+```js
+import { requireAuth } from "./requireAuth.js";
+
+app.get("/api/drawings/:id", requireAuth, async (req, res) => {
+  // req.user : l'utilisateur connecté
+  const drawing = await prisma.drawing.findFirst({
+    where: { id: req.params.id, ownerId: req.user.id },
+  });
+  // ...
+});
+```
+
+- `requireAuth` vérifie seulement que quelqu'un est connecté. Vérifier qu'il a le droit de toucher à cette donnée (son dessin, sa conversation) reste le travail de la route, comme le `ownerId` ci-dessus.
+- Pas de route sous `/api/auth/` : ce chemin appartient à Better Auth.
 
 ## Secrets
 
