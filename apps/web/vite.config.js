@@ -8,6 +8,8 @@ export default defineConfig({
   server: {
     proxy: {
       "/api": "http://localhost:3000",
+      // Socket.IO, WebSocket included
+      "/socket.io": { target: "http://localhost:3000", ws: true },
     },
   },
 });
