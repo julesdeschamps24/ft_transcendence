@@ -10,10 +10,71 @@ datasource db {
   provider = "postgresql"
 }
 
+// User, Session, Account and Verification are the tables Better Auth reads
+// and writes. It checks them when the API starts and logs what is missing.
+// Ids are random strings that Better Auth generates.
+
 model User {
-  id        Int      @id @default(autoincrement())
-  email     String   @unique
-  username  String   @unique
+  id              String    @id
+  email           String    @unique
+  emailVerified   Boolean   @default(false)
+  // Display name. Better Auth requires it, the front sends the username.
+  name            String
+  // Unique, stored in lowercase by the username plugin
+  username        String    @unique
+  // The username as typed, with its capital letters
+  displayUsername String?
+  image           String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  sessions        Session[]
+  accounts        Account[]
+}
+
+// One row per signed-in browser. The cookie holds the token.
+model Session {
+  id        String   @id
+  token     String   @unique
+  expiresAt DateTime
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
+// One row per way to sign in: email and password (providerId "credential"),
+// later GitHub or 42. The password hash lives here, not in User.
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  password              String?
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+}
+
+// Short-lived tokens: email verification, password reset...
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
 }

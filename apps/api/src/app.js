@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
+import { toNodeHandler } from "better-auth/node";
 import express from "express";
 import { pinoHttp } from "pino-http";
+import { auth } from "./auth.js";
 import { prisma } from "./db.js";
 import { logger } from "./logger.js";
 
@@ -26,6 +28,9 @@ app.use(
     },
   }),
 );
+// Sign up, sign in, sign out... Better Auth reads the request body itself,
+// so this must come before express.json()
+app.all("/api/auth/*splat", toNodeHandler(auth));
 app.use(express.json());
 
 // Liveness: the process answers. Cheap, Docker calls it every 10 s.
