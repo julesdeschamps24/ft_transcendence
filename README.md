@@ -25,6 +25,14 @@ cp .env.example .env
 
 `docker compose` refuses to start while `POSTGRES_PASSWORD` is empty. Use letters and digits only. The password is only read when the database is created: to change it later, delete the database with `docker compose down -v`.
 
+Then set `BETTER_AUTH_SECRET`, the secret that signs the session cookies, to a random value of at least 32 characters:
+
+```bash
+openssl rand -base64 32
+```
+
+`docker compose` and the API refuse to start without it. Changing it later signs everyone out.
+
 For development without Docker, also replace `PASSWORD` in `DATABASE_URL` with the same password.
 
 ### Run

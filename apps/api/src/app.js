@@ -1,8 +1,11 @@
 import { randomUUID } from "node:crypto";
+import { toNodeHandler } from "better-auth/node";
 import express from "express";
 import { pinoHttp } from "pino-http";
+import { auth } from "./auth.js";
 import { prisma } from "./db.js";
 import { logger } from "./logger.js";
+import { requireAuth } from "./requireAuth.js";
 
 const app = express();
 
@@ -26,6 +29,9 @@ app.use(
     },
   }),
 );
+// Sign up, sign in, sign out... Better Auth reads the request body itself,
+// so this must come before express.json()
+app.all("/api/auth/*splat", toNodeHandler(auth));
 app.use(express.json());
 
 // Liveness: the process answers. Cheap, Docker calls it every 10 s.
@@ -43,6 +49,11 @@ app.get("/api/ready", async (req, res) => {
     return res.status(503).json({ error: "DB_UNAVAILABLE" });
   }
   res.json({ status: "ok" });
+});
+
+// The signed-in user. Also an example of a protected route.
+app.get("/api/me", requireAuth, (req, res) => {
+  res.json({ user: req.user });
 });
 
 app.use((req, res) => {
