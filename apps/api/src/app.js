@@ -5,6 +5,7 @@ import { pinoHttp } from "pino-http";
 import { auth } from "./auth.js";
 import { prisma } from "./db.js";
 import { logger } from "./logger.js";
+import { requireAuth } from "./requireAuth.js";
 
 const app = express();
 
@@ -48,6 +49,11 @@ app.get("/api/ready", async (req, res) => {
     return res.status(503).json({ error: "DB_UNAVAILABLE" });
   }
   res.json({ status: "ok" });
+});
+
+// The signed-in user. Also an example of a protected route.
+app.get("/api/me", requireAuth, (req, res) => {
+  res.json({ user: req.user });
 });
 
 app.use((req, res) => {
