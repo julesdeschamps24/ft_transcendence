@@ -9,7 +9,7 @@ function Footer() {
         <Link to="/terms">Terms of Service</Link>
       </nav>
       <p className="site-footer__credit">
-        &copy; Website built by Ayoub and 3 others randoms with React
+        &copy; Website built by Julio, 1 OQTF and 2 others randoms with React
       </p>
     </footer>
   );

@@ -17,14 +17,45 @@ export const auth = betterAuth({
   // Unique username: 3 to 30 letters, digits, _ or .
   plugins: [username()],
   hooks: {
-    // The username plugin accepts a sign-up without username, then the
-    // insert fails on the required column. Refuse it first, clearly.
+    // Runs before the username plugin's own checks, on every auth route.
+    // Only sign-up and profile changes write user fields.
     before: createAuthMiddleware(async (ctx) => {
-      if (ctx.path === "/sign-up/email" && !ctx.body?.username) {
+      if (ctx.path !== "/sign-up/email" && ctx.path !== "/update-user") {
+        return;
+      }
+      const body = ctx.body ?? {};
+      // The username plugin accepts a sign-up without username, then the
+      // insert fails on the required column. Refuse it first, clearly.
+      if (ctx.path === "/sign-up/email" && !body.username) {
         throw new APIError("BAD_REQUEST", {
           code: "USERNAME_REQUIRED",
           message: "Username is required",
         });
+      }
+      // The plugin only checks a username that is a string: anything else
+      // reaches the database and fails there with a 500
+      if (body.username !== undefined && typeof body.username !== "string") {
+        throw new APIError("BAD_REQUEST", {
+          code: "INVALID_USERNAME",
+          message: "Username is invalid",
+        });
+      }
+      // Better Auth saves image as sent, and other users see it.
+      // Avatars will get their own upload route.
+      if (body.image !== undefined) {
+        throw new APIError("BAD_REQUEST", {
+          code: "IMAGE_NOT_ALLOWED",
+          message: "Image cannot be set here",
+        });
+      }
+      // name and displayUsername are saved as sent too, any length, and
+      // others see displayUsername: both are copies of the username.
+      // The plugin edits ctx.body the same way.
+      delete body.name;
+      delete body.displayUsername;
+      if (body.username !== undefined) {
+        body.name = body.username;
+        body.displayUsername = body.username;
       }
     }),
   },
