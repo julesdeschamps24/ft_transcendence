@@ -83,6 +83,12 @@ app.get("/api/drawings/:id", requireAuth, async (req, res) => {
 - `requireAuth` vérifie seulement que quelqu'un est connecté. Vérifier qu'il a le droit de toucher à cette donnée (son dessin, sa conversation) reste le travail de la route, comme le `ownerId` ci-dessus.
 - Pas de route sous `/api/auth/` : ce chemin appartient à Better Auth.
 
+## Tableaux et temps réel
+
+Côté front, tout est dans [docs/realtime.md](docs/realtime.md) : les routes des tableaux, la socket, le format des traits.
+
+Côté API, un handler Socket.IO (`apps/api/src/realtime.js`) traite chaque message comme une requête publique : il vérifie que la socket est dans un tableau, valide les données avec Zod et attrape ses propres erreurs, car Socket.IO ne le fait pas.
+
 ## Secrets
 
 - Jamais de `.env` dans git.
