@@ -2,6 +2,7 @@ import app from "./app.js";
 import { prisma } from "./db.js";
 import { env } from "./env.js";
 import { logger } from "./logger.js";
+import { createRealtime } from "./realtime.js";
 
 const server = app.listen(env.PORT, (err) => {
   if (err) {
@@ -10,11 +11,15 @@ const server = app.listen(env.PORT, (err) => {
   }
   logger.info({ port: env.PORT }, "API listening");
 });
+const io = createRealtime(server);
 
 // Docker sends SIGTERM to stop the container, Ctrl+C sends SIGINT
 function shutdown(signal) {
   logger.info({ signal }, "API shutting down");
-  server.close(async (err) => {
+  // Closes the sockets, then the HTTP server. server.close() alone would
+  // wait for the open WebSockets, until Docker kills the API 10 s later.
+  // The clients see a lost connection and reconnect once the API is back.
+  io.close(async (err) => {
     if (err) {
       logger.error({ err }, "API failed to shut down cleanly");
       process.exit(1);

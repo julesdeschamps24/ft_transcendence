@@ -3,6 +3,7 @@ import { toNodeHandler } from "better-auth/node";
 import express from "express";
 import { pinoHttp } from "pino-http";
 import { auth } from "./auth.js";
+import { boardsRouter } from "./boards.js";
 import { prisma } from "./db.js";
 import { logger } from "./logger.js";
 import { requireAuth } from "./requireAuth.js";
@@ -55,6 +56,9 @@ app.get("/api/ready", async (req, res) => {
 app.get("/api/me", requireAuth, (req, res) => {
   res.json({ user: req.user });
 });
+
+// Drawing boards, for signed-in users only
+app.use("/api/boards", requireAuth, boardsRouter);
 
 app.use((req, res) => {
   res.status(404).json({ error: "NOT_FOUND" });
