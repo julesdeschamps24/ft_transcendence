@@ -1,4 +1,5 @@
 import DrawingCanvas from "../components/drawing/DrawingCanvas";
+import "./DrawingPage.css";
 
 export default function DrawingPage() {
   return (
