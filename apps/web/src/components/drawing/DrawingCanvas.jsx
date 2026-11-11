@@ -15,6 +15,10 @@ export default function DrawingCanvas({ players, myId }) {
     const [spaceHeld, setSpaceHeld] = useState(false);
     const [view, setView] = useState({ x: 0, y: 0, z: 1 });
 
+    // touch controls
+    const pointers = useRef(new Map());
+    const gesture = useRef(null);
+
     // history
     const last = useRef(null);
     const history = useRef([]);
@@ -53,7 +57,37 @@ export default function DrawingCanvas({ players, myId }) {
         ctx.stroke();
     };
 
+    const twoFingers = () => {
+        const [a, b] = Array.from(pointers.current.values());
+        const r = viewportRef.current.getBoundingClientRect();
+        return {
+            dist: Math.max(1, Math.hypot(b.x - a.x, b.y - a.y)),
+            mx: (a.x + b.x) / 2 - r.left,
+            my: (a.y + b.y) / 2 - r.top,
+        }
+    }
+
+    const cancelStroke = () => {
+        if (!last.current)
+            return;
+        last.current = null;
+        const live = liveRef.current;
+        live.getContext("2d").clearRect(0, 0, live.width, live.height);
+        undo();
+    }
+
     const onDown = (e) => {
+        if (e.pointerType === "touch") {
+            pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+            e.currentTarget.setPointerCapture(e.pointerId);
+            if (pointers.current.size === 2) {
+                cancelStroke();
+                gesture.current = { start: twoFingers(), view };
+            }
+            if (pointers.current.size > 1 || gesture.current)
+                return;
+        }
+
         // hand tool for panning
         if (spaceHeld || e.button === 1) {
             e.currentTarget.setPointerCapture(e.pointerId);
@@ -70,6 +104,18 @@ export default function DrawingCanvas({ players, myId }) {
     };
 
     const onMove = (e) => {
+        if (pointers.current.has(e.pointerId)) {
+            pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+            if (gesture.current) {
+                if (pointers.current.size === 2) {
+                    const { start, view: v0 } = gesture.current;
+                    const now = twoFingers();
+                    const z = Math.min(8, Math.max(0.25, v0.z * now.dist / start.dist));
+                    setView({ z, x: now.mx - (start.mx - v0.x) * z / v0.z, y: now.my - (start.my - v0.y) * z / v0.z });
+                }
+                return;
+            }
+        }
         if (panStart.current) {
             const s = panStart.current;
             setView((v) => ({ ...v, x: s.x + e.clientX - s.cx, y: s.y + e.clientY - s.cy }));
@@ -84,7 +130,14 @@ export default function DrawingCanvas({ players, myId }) {
         }
     };
 
-    const onUp = () => {
+    const onUp = (e) => {
+        // check finger gesture state
+        if (pointers.current.delete(e.pointerId) && gesture.current) {
+            if (pointers.current.size === 0) 
+                gesture.current = null;
+            return;
+        }
+
         // remove pan state
         panStart.current = null;
         
@@ -163,7 +216,7 @@ export default function DrawingCanvas({ players, myId }) {
 		/>
 		<div
 			ref={viewportRef}
-			style={{ width: W, height: H, overflow: "hidden", margin: "0 auto",
+			style={{ width: "100%", maxWidth: W, aspectRatio: `${W} / ${H}`, overflow: "hidden", margin: "0 auto",
 					outline: "2px solid #333", background: "#ddd", touchAction: "none",
 					cursor: spaceHeld ? "grab" : "crosshair" }}
 			onPointerDown={onDown}
@@ -173,7 +226,7 @@ export default function DrawingCanvas({ players, myId }) {
 		>
 			<div
 				ref={stageRef}
-				style={{ position: "relative", width: W, height: H, background: "#fff",
+				style={{ position: "relative", width: "100%", height: "100%", background: "#fff",
 						transformOrigin: "0 0",
 						transform: `translate(${view.x}px, ${view.y}px) scale(${view.z})` }}
 			>
@@ -183,14 +236,14 @@ export default function DrawingCanvas({ players, myId }) {
 						ref={(el) => { layerRefs.current[l.id] = el; }}
 						width={W}
 						height={H}
-						style={{ position: "absolute", inset: 0, zIndex: i * 2, pointerEvents: "none" }}
+						style={{ position: "absolute", inset: 0, width: "100%", height: "100%", zIndex: i * 2, pointerEvents: "none" }}
 					/>
 				))}
 				<canvas
 					ref={liveRef}
 					width={W}
 					height={H}
-					style={{ position: "absolute", inset: 0, zIndex: myIndex * 2 + 1,
+					style={{ position: "absolute", inset: 0, width: "100%", height: "100%", zIndex: myIndex * 2 + 1,
 							pointerEvents: "none", opacity }}
 				/>
 			</div>
