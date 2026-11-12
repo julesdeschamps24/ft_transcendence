@@ -32,6 +32,7 @@ model User {
   ownedBoards     Board[]
   boards          BoardMember[]
   strokes         Stroke[]
+  drawings        Drawing[]
 }
 
 // One row per signed-in browser. The cookie holds the token.
@@ -92,6 +93,7 @@ model Board {
   owner     User          @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   members   BoardMember[]
   strokes   Stroke[]
+  drawings  Drawing[]
   createdAt DateTime      @default(now())
   updatedAt DateTime      @updatedAt
 
@@ -139,4 +141,26 @@ model Stroke {
   // Loading a board reads its strokes in this order
   @@index([boardId, seq])
   @@index([authorId])
+}
+
+// A drawing published in the gallery: an image file on disk (see
+// src/storage.js), and here who published it and where it comes from
+model Drawing {
+  id        String   @id @default(uuid())
+  title     String
+  authorId  String
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  // The board it was drawn on, if any. The drawing stays if the board goes.
+  boardId   String?
+  board     Board?   @relation(fields: [boardId], references: [id], onDelete: SetNull)
+  // image/png, image/jpeg or image/webp, found from the file's first bytes
+  mimeType  String
+  // In bytes
+  size      Int
+  createdAt DateTime @default(now())
+
+  // The gallery lists the newest first
+  @@index([createdAt])
+  @@index([authorId])
+  @@index([boardId])
 }
