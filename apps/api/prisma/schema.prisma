@@ -31,6 +31,7 @@ model User {
   accounts        Account[]
   ownedBoards     Board[]
   boards          BoardMember[]
+  strokes         Stroke[]
 }
 
 // One row per signed-in browser. The cookie holds the token.
@@ -90,6 +91,7 @@ model Board {
   ownerId   String
   owner     User          @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   members   BoardMember[]
+  strokes   Stroke[]
   createdAt DateTime      @default(now())
   updatedAt DateTime      @updatedAt
 
@@ -106,4 +108,35 @@ model BoardMember {
 
   @@id([boardId, userId])
   @@index([userId])
+}
+
+enum StrokeTool {
+  pen
+  eraser
+}
+
+// A finished stroke on a board. Strokes are replayed in drawing order (seq):
+// the eraser only gives the same picture when everyone replays them in order.
+model Stroke {
+  // Given by the API when the stroke arrives: the front already uses it
+  id        String     @id
+  // Drawing order, given by Postgres on insert. The API writes one stroke at
+  // a time per board, so this order is the order everyone saw.
+  seq       Int        @default(autoincrement())
+  boardId   String
+  board     Board      @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User       @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  tool      StrokeTool
+  // Pen only: the eraser has neither
+  color     String?
+  opacity   Float?
+  size      Float
+  // [[x, y, pressure], ...] in sheet units, as checked by the API
+  points    Json
+  createdAt DateTime   @default(now())
+
+  // Loading a board reads its strokes in this order
+  @@index([boardId, seq])
+  @@index([authorId])
 }
