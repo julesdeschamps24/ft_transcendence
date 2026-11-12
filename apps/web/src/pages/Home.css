@@ -26,10 +26,6 @@
 	font-weight: 700;
 }
 
-.top-players > a {
-    text-decoration: none;
-}
-
 .players-grid {
 	display: grid;
 	grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -41,8 +37,7 @@
 	align-items: center;
 	justify-content: center;
 	gap: 12px;
-	width: calc((100% - 48px) / 3);
-	margin: 40px auto 0;
+	width: 100%;
 	padding: 14px 20px;
 	border: 0;
 	border-radius: 12px;
@@ -53,7 +48,32 @@
 	font: inherit;
 	font-size: 32px;
 	font-weight: 700;
+	text-decoration: none;
 	transition: transform 0.3s ease, background-color 0.3s ease;
+}
+
+.home-actions {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 24px;
+	width: 76%;
+	margin-top: 40px;
+	margin-right: auto;
+	margin-left: auto;
+}
+
+.drawings-button {
+	background: #7c3aed;
+	box-shadow: 4px 5px 0 #ddd6fe;
+}
+
+.play-button:hover {
+	background: #2563eb;
+	transform: none;
+}
+
+.drawings-button:hover {
+	background: #7c3aed;
 }
 
 .play-button span {
@@ -116,19 +136,21 @@
 	font-weight: 700;
 }
 
-.player-card a {
+.player-votes {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
 	padding: 6px 16px;
 	border: 1px solid #9ca3af;
 	border-radius: 8px;
 	color: #6b7280;
 	font-size: 21px;
-	text-decoration: none;
-	transition: background-color 0.3s ease, color 0.3s ease;
 }
 
-.player-card a:hover {
-	background: #6b7280;
-	color: #fff;
+.player-votes span {
+	color: #ef6f8f;
+	font-family: Arial, sans-serif;
+	font-size: 18px;
 }
 
 @media (max-width: 720px) {
@@ -142,8 +164,15 @@
 		margin: 0 auto;
 	}
 
+	.home-actions {
+		grid-template-columns: 1fr;
+		gap: 16px;
+		width: 100%;
+	}
+
 	.play-button {
 		width: 100%;
 		max-width: 360px;
+		margin: 0 auto;
 	}
 }
