@@ -256,9 +256,9 @@ Réponses de `emitWithAck` en cas d'échec : `{ error }`.
 
 Affichez un message en français par `error`, comme pour l'auth.
 
-## Pas encore là
+## Sauvegarde
 
-Les traits sont gardés en mémoire par l'API : la redémarrer efface tous les dessins. La sauvegarde en base viendra avec la sauvegarde des dessins.
+Chaque trait est enregistré en base avant d'être envoyé aux autres : redémarrer l'API ne perd aucun dessin. Une annulation ou un effacement est enregistré de la même façon. À l'ouverture d'un tableau, les traits sont relus depuis la base si personne n'était dessus.
 
 ## En dev, sans Docker
 

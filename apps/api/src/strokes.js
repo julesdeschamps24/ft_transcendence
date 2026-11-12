@@ -71,8 +71,9 @@ export const previewInput = byTool({
 export const cancelInput = z.object({ previewId: z.uuid() });
 
 // Every change is written to the database first (table Stroke), then here.
-// boardId -> { strokes, points }: a copy of the board's strokes in drawing
-// order, so that someone arriving gets them without reading the database.
+// boardId -> { strokes, points }: a copy of the strokes of the boards
+// someone has open, in drawing order. Read from the database when the first
+// person arrives, dropped when the last one leaves.
 const boards = new Map();
 
 // boardId -> the last task queued for this board
@@ -96,19 +97,58 @@ function serial(boardId, task) {
   return run;
 }
 
-export function getStrokes(boardId) {
-  return boards.get(boardId)?.strokes ?? [];
+// A row of the Stroke table, as the front gets it: the eraser has no color
+// nor opacity, rather than null ones
+function fromRow({ id, authorId, tool, color, size, opacity, points }) {
+  if (tool === "eraser") {
+    return { id, authorId, tool, size, points };
+  }
+  return { id, authorId, tool, color, size, opacity, points };
+}
+
+// The board's copy in memory, read from the database if there is none.
+// Only called inside serial(): no write can happen during the read.
+async function loaded(boardId) {
+  let board = boards.get(boardId);
+  if (!board) {
+    const rows = await prisma.stroke.findMany({
+      where: { boardId },
+      orderBy: { seq: "asc" },
+    });
+    const strokes = rows.map(fromRow);
+    const points = strokes.reduce((sum, s) => sum + s.points.length, 0);
+    board = { strokes, points };
+    boards.set(boardId, board);
+  }
+  return board;
+}
+
+// For someone arriving on the board: loads its strokes if needed, calls
+// join(), and resolves with the strokes. Both happen in one go, between two
+// writes: each stroke reaches the newcomer once, in this list or as an event.
+export function openStrokes(boardId, join) {
+  return serial(boardId, async () => {
+    const board = await loaded(boardId);
+    join();
+    return [...board.strokes];
+  });
+}
+
+// The last person left the board: drops its copy in memory, unless
+// stillOpen() says someone came back in the meantime
+export function releaseStrokes(boardId, stillOpen) {
+  return serial(boardId, async () => {
+    if (!(await stillOpen())) {
+      boards.delete(boardId);
+    }
+  });
 }
 
 // Stores the stroke and resolves with it and its id, or with null if the
 // board is full
 export function addStroke(boardId, fields) {
   return serial(boardId, async () => {
-    let board = boards.get(boardId);
-    if (!board) {
-      board = { strokes: [], points: 0 };
-      boards.set(boardId, board);
-    }
+    const board = await loaded(boardId);
     if (
       board.strokes.length >= LIMITS.strokesPerBoard ||
       board.points + fields.points.length > LIMITS.pointsPerBoard
@@ -127,8 +167,8 @@ export function addStroke(boardId, fields) {
 // or with null if they have none. Never touches the others' strokes.
 export function undoStroke(boardId, authorId) {
   return serial(boardId, async () => {
-    const board = boards.get(boardId);
-    const stroke = board?.strokes.findLast((s) => s.authorId === authorId);
+    const board = await loaded(boardId);
+    const stroke = board.strokes.findLast((s) => s.authorId === authorId);
     if (!stroke) {
       return null;
     }

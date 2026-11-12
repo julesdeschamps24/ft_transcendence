@@ -10,8 +10,9 @@ import {
   cancelInput,
   clearStrokes,
   forgetStrokes,
-  getStrokes,
+  openStrokes,
   previewInput,
+  releaseStrokes,
   strokeInput,
   undoStroke,
 } from "./strokes.js";
@@ -120,11 +121,14 @@ export function createRealtime(server) {
         }
         if (socket.data.boardId !== boardId) {
           await leaveBoard(socket);
+        }
+        // The strokes already there, in drawing order. The socket enters the
+        // room in the same go: it gets every later stroke as an event.
+        const strokes = await openStrokes(boardId, () => {
           socket.data.boardId = boardId;
           socket.join(boardRoom(boardId));
-        }
-        // The strokes already there, in drawing order
-        ack({ board: membership.board, strokes: getStrokes(boardId) });
+        });
+        ack({ board: membership.board, strokes });
         await sendPresence(boardId);
       } catch (err) {
         log.error({ err }, "Joining a board failed");
@@ -309,6 +313,15 @@ function publicUser({ id, username, displayUsername, image }) {
 // Someone with two tabs open on the board appears once.
 async function sendPresence(boardId) {
   const sockets = await io.in(boardRoom(boardId)).fetchSockets();
+  if (sockets.length === 0) {
+    // Nobody left: the strokes are in the database, free the copy in memory.
+    // Checked again in the queue, in case someone arrives meanwhile.
+    await releaseStrokes(boardId, async () => {
+      const now = await io.in(boardRoom(boardId)).fetchSockets();
+      return now.length > 0;
+    });
+    return;
+  }
   const users = new Map(
     sockets.map((s) => [s.data.user.id, publicUser(s.data.user)]),
   );
