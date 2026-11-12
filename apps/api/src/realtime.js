@@ -9,6 +9,7 @@ import {
   addStroke,
   cancelInput,
   clearStrokes,
+  forgetStrokes,
   getStrokes,
   previewInput,
   strokeInput,
@@ -175,9 +176,9 @@ export function createRealtime(server) {
       }
     });
 
-    // A finished stroke: stored, then sent to everyone. Everyone applies
-    // strokes in the order they arrive, which is the order stored here.
-    socket.on("stroke:add", (payload, ack) => {
+    // A finished stroke: saved, then sent to everyone. Everyone applies
+    // strokes in the order they arrive, which is the order saved.
+    socket.on("stroke:add", async (payload, ack) => {
       if (typeof ack !== "function") {
         return;
       }
@@ -194,7 +195,7 @@ export function createRealtime(server) {
           return ack({ error: "VALIDATION_ERROR" });
         }
         const { previewId, ...fields } = parsed.data;
-        const stroke = addStroke(boardId, {
+        const stroke = await addStroke(boardId, {
           authorId: socket.data.user.id,
           ...fields,
         });
@@ -214,7 +215,7 @@ export function createRealtime(server) {
     });
 
     // Removes the sender's last stroke on the board, never someone else's
-    socket.on("stroke:undo", (...args) => {
+    socket.on("stroke:undo", async (...args) => {
       const ack = lastArgument(args);
       if (typeof ack !== "function") {
         return;
@@ -227,7 +228,7 @@ export function createRealtime(server) {
         if (!allowWrite()) {
           return ack({ error: "RATE_LIMITED" });
         }
-        const strokeId = undoStroke(boardId, socket.data.user.id);
+        const strokeId = await undoStroke(boardId, socket.data.user.id);
         if (!strokeId) {
           return ack({ error: "NOTHING_TO_UNDO" });
         }
@@ -264,7 +265,7 @@ export function createRealtime(server) {
         if (board?.ownerId !== socket.data.user.id) {
           return ack({ error: "NOT_OWNER" });
         }
-        clearStrokes(boardId);
+        await clearStrokes(boardId);
         socket.to(boardRoom(boardId)).emit("board:cleared", { boardId });
         ack({ ok: true });
       } catch (err) {
@@ -359,7 +360,7 @@ export async function removeFromBoard(boardId, userId) {
 
 // The board was deleted: its strokes are forgotten, everyone in its room leaves
 export async function closeBoard(boardId) {
-  clearStrokes(boardId);
+  forgetStrokes(boardId);
   try {
     await kick(boardId, "BOARD_DELETED");
   } catch (err) {

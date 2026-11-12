@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
+import { prisma } from "./db.js";
 
 // The drawing sheet, in sheet units. Every screen scales it to its own size,
 // so a stroke lands at the same place for everyone. 4:3, like the first
@@ -69,50 +70,90 @@ export const previewInput = byTool({
 // The stroke being drawn was dropped: the others erase its preview
 export const cancelInput = z.object({ previewId: z.uuid() });
 
-// boardId -> { strokes, points }. Strokes stay in drawing order: the eraser
-// only gives the same picture if everyone replays them in the same order.
-// Kept until the board is cleared or deleted, or the server stops.
+// Every change is written to the database first (table Stroke), then here.
+// boardId -> { strokes, points }: a copy of the board's strokes in drawing
+// order, so that someone arriving gets them without reading the database.
 const boards = new Map();
+
+// boardId -> the last task queued for this board
+const queues = new Map();
+
+// Runs task once every task already queued for this board is done: one
+// write at a time per board. Two strokes sent at the same moment are then
+// stored in the order they arrived, which is the order the others saw.
+function serial(boardId, task) {
+  const previous = queues.get(boardId) ?? Promise.resolve();
+  // Runs whether the previous task worked or not: its caller got its error
+  const run = previous.then(task, task);
+  queues.set(boardId, run);
+  // Forgets the queue once its last task is done, failed or not
+  const forget = () => {
+    if (queues.get(boardId) === run) {
+      queues.delete(boardId);
+    }
+  };
+  run.then(forget, forget);
+  return run;
+}
 
 export function getStrokes(boardId) {
   return boards.get(boardId)?.strokes ?? [];
 }
 
-// Stores the stroke and returns it with its id, or null if the board is full
+// Stores the stroke and resolves with it and its id, or with null if the
+// board is full
 export function addStroke(boardId, fields) {
-  let board = boards.get(boardId);
-  if (!board) {
-    board = { strokes: [], points: 0 };
-    boards.set(boardId, board);
-  }
-  if (
-    board.strokes.length >= LIMITS.strokesPerBoard ||
-    board.points + fields.points.length > LIMITS.pointsPerBoard
-  ) {
-    return null;
-  }
-  const stroke = { id: randomUUID(), ...fields };
-  board.strokes.push(stroke);
-  board.points += stroke.points.length;
-  return stroke;
+  return serial(boardId, async () => {
+    let board = boards.get(boardId);
+    if (!board) {
+      board = { strokes: [], points: 0 };
+      boards.set(boardId, board);
+    }
+    if (
+      board.strokes.length >= LIMITS.strokesPerBoard ||
+      board.points + fields.points.length > LIMITS.pointsPerBoard
+    ) {
+      return null;
+    }
+    const stroke = { id: randomUUID(), ...fields };
+    await prisma.stroke.create({ data: { ...stroke, boardId } });
+    board.strokes.push(stroke);
+    board.points += stroke.points.length;
+    return stroke;
+  });
 }
 
-// Removes the author's last stroke on the board and returns its id,
-// or null if they have none. Never touches the others' strokes.
+// Removes the author's last stroke on the board and resolves with its id,
+// or with null if they have none. Never touches the others' strokes.
 export function undoStroke(boardId, authorId) {
-  const board = boards.get(boardId);
-  if (!board) {
-    return null;
-  }
-  const index = board.strokes.findLastIndex((s) => s.authorId === authorId);
-  if (index === -1) {
-    return null;
-  }
-  const [stroke] = board.strokes.splice(index, 1);
-  board.points -= stroke.points.length;
-  return stroke.id;
+  return serial(boardId, async () => {
+    const board = boards.get(boardId);
+    const stroke = board?.strokes.findLast((s) => s.authorId === authorId);
+    if (!stroke) {
+      return null;
+    }
+    // deleteMany does not fail if the row is already gone
+    await prisma.stroke.deleteMany({ where: { id: stroke.id } });
+    board.strokes.splice(board.strokes.indexOf(stroke), 1);
+    board.points -= stroke.points.length;
+    return stroke.id;
+  });
 }
 
+// Empties the board, in the database and here
 export function clearStrokes(boardId) {
+  return serial(boardId, async () => {
+    await prisma.stroke.deleteMany({ where: { boardId } });
+    const board = boards.get(boardId);
+    if (board) {
+      board.strokes = [];
+      board.points = 0;
+    }
+  });
+}
+
+// The board was deleted: the database already removed its strokes
+// (onDelete: Cascade), only the copy here is left
+export function forgetStrokes(boardId) {
   boards.delete(boardId);
 }
