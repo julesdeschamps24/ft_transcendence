@@ -33,6 +33,7 @@ model User {
   boards          BoardMember[]
   strokes         Stroke[]
   drawings        Drawing[]
+  boardFiles      BoardFile[]
 }
 
 // One row per signed-in browser. The cookie holds the token.
@@ -94,6 +95,7 @@ model Board {
   members   BoardMember[]
   strokes   Stroke[]
   drawings  Drawing[]
+  files     BoardFile[]
   createdAt DateTime      @default(now())
   updatedAt DateTime      @updatedAt
 
@@ -163,4 +165,25 @@ model Drawing {
   @@index([createdAt])
   @@index([authorId])
   @@index([boardId])
+}
+
+// A file attached to a board: a reference image or a PDF. Only the board's
+// members see it. The file itself is on disk, see src/storage.js.
+model BoardFile {
+  id         String   @id @default(uuid())
+  boardId    String
+  board      Board    @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  uploaderId String
+  uploader   User     @relation(fields: [uploaderId], references: [id], onDelete: Cascade)
+  // Its name on the uploader's computer: shown, and kept on download
+  name       String
+  // image/png, image/jpeg, image/webp or application/pdf, from its first bytes
+  mimeType   String
+  // In bytes
+  size       Int
+  createdAt  DateTime @default(now())
+
+  // A board's files, the newest first
+  @@index([boardId, createdAt])
+  @@index([uploaderId])
 }
