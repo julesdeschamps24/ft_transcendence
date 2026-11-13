@@ -89,6 +89,12 @@ Côté front, tout est dans [docs/realtime.md](docs/realtime.md) : les routes de
 
 Côté API, un handler Socket.IO (`apps/api/src/realtime.js`) traite chaque message comme une requête publique : il vérifie que la socket est dans un tableau, valide les données avec Zod et attrape ses propres erreurs, car Socket.IO ne le fait pas.
 
+## Galerie
+
+Côté front, tout est dans [docs/gallery.md](docs/gallery.md) : publier, parcourir, afficher, supprimer.
+
+Côté API, un fichier envoyé par un client passe par `apps/api/src/storage.js` : son type se lit dans ses premiers octets (`detectImageType`), jamais dans son nom ni dans le type annoncé, et son chemin se construit avec `imagePath`, qui n'accepte qu'un uuid.
+
 ## Secrets
 
 - Jamais de `.env` dans git.

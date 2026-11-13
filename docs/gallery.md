@@ -1,0 +1,102 @@
+# Galerie : brancher le front
+
+Publier un dessin, parcourir la galerie, afficher un dessin, le supprimer. Tout passe par `/api/drawings` : il faut être connecté (voir [docs/auth.md](auth.md)).
+
+Un dessin publié est une image : PNG, JPEG ou WebP, 5 Mo au plus. Publier depuis un tableau ou importer un fichier, c'est la même route.
+
+## Publier
+
+Depuis un tableau, le canvas devient un PNG :
+
+```js
+const blob = await new Promise((resolve) =>
+  canvas.toBlob(resolve, "image/png"),
+);
+
+const form = new FormData();
+form.append("title", title);
+form.append("boardId", boardId); // seulement depuis un tableau
+form.append("image", blob, "dessin.png");
+
+const res = await fetch("/api/drawings", { method: "POST", body: form });
+// 201 { drawing }
+```
+
+Depuis un fichier choisi par l'utilisateur : `form.append("image", input.files[0])`.
+
+- Ne mettez pas de `content-type` à la main : le navigateur le remplit lui-même avec le séparateur du formulaire.
+- Le canvas est transparent là où rien n'est dessiné. Pour une image opaque, remplissez un fond blanc avant l'export.
+- Pour une barre de progression, utilisez `XMLHttpRequest` et `xhr.upload.onprogress` : `fetch` ne donne pas l'avancement d'un envoi.
+
+Le serveur vérifie tout, mais le front applique les mêmes règles pour afficher l'erreur avant d'envoyer :
+
+- titre : 1 à 100 caractères, espaces autour retirés ;
+- image : `file.type` parmi `image/png`, `image/jpeg`, `image/webp`, et `file.size` au plus `5 * 1024 * 1024`. Le serveur ne croit ni l'extension ni le type annoncé : il lit les premiers octets du fichier ;
+- `boardId` : facultatif, il faut être membre du tableau.
+
+## Parcourir la galerie
+
+Les dessins de tout le monde, le plus récent en premier, par pages :
+
+```js
+const res = await fetch(
+  `/api/drawings?limit=20${cursor ? `&cursor=${cursor}` : ""}`,
+);
+const { drawings, nextCursor } = await res.json();
+// nextCursor : à passer pour la page suivante, null à la dernière
+```
+
+`limit` va de 1 à 50, 20 par défaut.
+
+## Un dessin
+
+```json
+{
+  "id": "6f1c0e2a-3b5d-4e8f-9a7b-1c2d3e4f5a6b",
+  "title": "Mon chat",
+  "authorId": "kJ9MaWQFgLBQ6eXohLcIjdqgrFdvuytd",
+  "author": {
+    "id": "kJ9MaWQFgLBQ6eXohLcIjdqgrFdvuytd",
+    "username": "alice",
+    "displayUsername": "Alice",
+    "image": null
+  },
+  "boardId": null,
+  "mimeType": "image/png",
+  "size": 48213,
+  "createdAt": "2026-11-09T15:30:12.345Z",
+  "imageUrl": "/api/drawings/6f1c0e2a-3b5d-4e8f-9a7b-1c2d3e4f5a6b/image"
+}
+```
+
+Pour l'afficher : `<img src={drawing.imageUrl} alt={drawing.title} loading="lazy" />`. Le cookie de session part tout seul, l'image n'est visible que pour les utilisateurs connectés. `size` est en octets, `boardId` vaut `null` pour une image importée ou si le tableau a été supprimé depuis.
+
+## Routes
+
+| Action               | Requête                                           | Réponse                        |
+| -------------------- | ------------------------------------------------- | ------------------------------ |
+| Publier              | `POST /api/drawings` (formulaire, voir plus haut) | 201 `{ drawing }`              |
+| Parcourir            | `GET /api/drawings?limit=&cursor=`                | 200 `{ drawings, nextCursor }` |
+| Un dessin            | `GET /api/drawings/:id`                           | 200 `{ drawing }`              |
+| L'image              | `GET /api/drawings/:id/image`                     | 200, l'image                   |
+| Supprimer (l'auteur) | `DELETE /api/drawings/:id`                        | 204                            |
+
+## Erreurs
+
+| Statut | `error`                 | Quand                                                                                                                              |
+| ------ | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| 400    | `VALIDATION_ERROR`      | Titre, `boardId`, `limit` ou `cursor` invalide, image absente, formulaire mal formé. `fields` donne le champ quand c'est possible. |
+| 401    | `UNAUTHENTICATED`       | Pas connecté                                                                                                                       |
+| 403    | `NOT_AUTHOR`            | Supprimer le dessin de quelqu'un d'autre                                                                                           |
+| 404    | `DRAWING_NOT_FOUND`     | Ce dessin n'existe pas, ou plus                                                                                                    |
+| 404    | `BOARD_NOT_FOUND`       | `boardId` d'un tableau inexistant, ou dont vous n'êtes pas membre                                                                  |
+| 404    | `IMAGE_NOT_FOUND`       | Le fichier de l'image a disparu du serveur                                                                                         |
+| 413    | `FILE_TOO_LARGE`        | Image de plus de 5 Mo                                                                                                              |
+| 415    | `UNSUPPORTED_FILE_TYPE` | Ni PNG, ni JPEG, ni WebP                                                                                                           |
+| 429    | `TOO_MANY_UPLOADS`      | Plus de 20 dessins publiés en une heure. Les envois refusés ne comptent pas.                                                       |
+
+Affichez un message en français par `error`, comme pour l'auth.
+
+## Où sont les images
+
+Dans `apps/api/uploads`, un fichier par dessin, nommé d'après son id. Sous Docker, c'est le volume `uploads` : les images survivent à un `docker compose down`. En dev, l'API crée le dossier au démarrage, et git l'ignore.
