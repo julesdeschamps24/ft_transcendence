@@ -33,6 +33,7 @@ model User {
   boards          BoardMember[]
   strokes         Stroke[]
   drawings        Drawing[]
+  drawingVotes    DrawingVote[]
 }
 
 // One row per signed-in browser. The cookie holds the token.
@@ -153,6 +154,7 @@ model Drawing {
   // The board it was drawn on, if any. The drawing stays if the board goes.
   boardId   String?
   board     Board?   @relation(fields: [boardId], references: [id], onDelete: SetNull)
+  votes     DrawingVote[]
   // image/png, image/jpeg or image/webp, found from the file's first bytes
   mimeType  String
   // In bytes
@@ -163,4 +165,15 @@ model Drawing {
   @@index([createdAt])
   @@index([authorId])
   @@index([boardId])
+}
+
+model DrawingVote {
+  drawingId String
+  drawing   Drawing @relation(fields: [drawingId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([drawingId, userId])
+  @@index([userId])
 }

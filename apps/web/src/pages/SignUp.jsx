@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
+import { apiRequest } from "../lib/api";
 import closeEye from "../imgs/closeEye.png";
 import openEye from "../imgs/openEye.png";
 import "./SignUp.css";
@@ -12,6 +13,7 @@ export default function SignUp() {
   const [confirmation, setConfirmation] = useState("");
   const [passwordError, setPasswordError] = useState("");
   const [hasSubmitted, setHasSubmitted] = useState(false);
+  const [requestError, setRequestError] = useState("");
 
   const validatePasswords = (nextPassword = password, nextConfirmation = confirmation) => {
     const error = nextConfirmation && nextPassword !== nextConfirmation
@@ -21,15 +23,42 @@ export default function SignUp() {
     return !error;
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
     setHasSubmitted(true);
 
     if (!validatePasswords()) {
       return;
     }
-
-    navigate("/");
+    const form = new FormData(event.currentTarget);
+    setRequestError("");
+    try {
+      await apiRequest("/api/auth/sign-up/email", {
+        method: "POST",
+        body: JSON.stringify({
+          username: form.get("username"),
+          email: form.get("email"),
+          password: form.get("password"),
+        }),
+      });
+      window.dispatchEvent(new Event("auth-changed"));
+      navigate("/signin");
+    } catch (requestErrorValue) {
+      const errorMessages = {
+        USERNAME_IS_ALREADY_TAKEN: "Ce pseudo est déjà utilisé.",
+        USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: "Cette adresse mail est déjà utilisée.",
+        USERNAME_REQUIRED: "Le pseudo est obligatoire.",
+        INVALID_USERNAME: "Le pseudo doit contenir entre 3 et 30 caractères valides.",
+        PASSWORD_TOO_SHORT: "Le mot de passe doit contenir au moins 8 caractères.",
+        PASSWORD_TOO_LONG: "Le mot de passe ne doit pas dépasser 128 caractères.",
+        INVALID_EMAIL: "L'adresse mail n'est pas valide.",
+        RATE_LIMITED: "Trop de tentatives. Réessaie dans quelques instants.",
+      };
+      setRequestError(
+        errorMessages[requestErrorValue.message]
+          ?? "Vérifie les informations saisies puis réessaie.",
+      );
+    }
   };
 
   return (
@@ -39,7 +68,15 @@ export default function SignUp() {
         <h1>Inscription</h1>
 
         <label htmlFor="signup-username">Pseudo</label>
-        <input id="signup-username" name="username" type="text" autoComplete="username" required />
+        <input
+          id="signup-username"
+          name="username"
+          type="text"
+          autoComplete="username"
+          minLength={3}
+          maxLength={30}
+          required
+        />
 
         <label htmlFor="signup-email">Mail</label>
         <input id="signup-email" name="email" type="email" autoComplete="email" required />
@@ -51,6 +88,8 @@ export default function SignUp() {
             name="password"
             type={isPasswordVisible ? "text" : "password"}
             autoComplete="new-password"
+            minLength={8}
+            maxLength={128}
             required
             value={password}
             onChange={(event) => {
@@ -78,6 +117,8 @@ export default function SignUp() {
             name="confirmPassword"
             type={isConfirmationVisible ? "text" : "password"}
             autoComplete="new-password"
+            minLength={8}
+            maxLength={128}
             required
             value={confirmation}
             aria-invalid={hasSubmitted && Boolean(passwordError)}
@@ -108,6 +149,7 @@ export default function SignUp() {
             {passwordError}
           </p>
         )}
+        {requestError && <p className="auth-error" role="alert">{requestError}</p>}
 
         <button type="submit">Créer mon compte</button>
         <p className="auth-switch">

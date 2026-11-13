@@ -1,14 +1,51 @@
 import './Nav.css';
-import { Link } from 'react-router';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router';
+import { apiRequest } from '../lib/api';
 
 function Nav() {
+  const navigate = useNavigate();
+  const [user, setUser] = useState(null);
+
+  useEffect(() => {
+    const loadSession = () => {
+      apiRequest('/api/auth/get-session')
+        .then((result) => setUser(result?.user ?? null))
+        .catch(() => setUser(null));
+    };
+    const handleAuthChanged = () => loadSession();
+    loadSession();
+    window.addEventListener('auth-changed', handleAuthChanged);
+    return () => window.removeEventListener('auth-changed', handleAuthChanged);
+  }, []);
+
+  const signOut = async () => {
+    try {
+      await apiRequest('/api/auth/sign-out', { method: 'POST' });
+      setUser(null);
+      navigate('/');
+    } catch {
+      // The session may already have expired; keep the navigation usable.
+      setUser(null);
+    }
+  };
+
   return (
     <nav>
       <ul>
         <li>Logo</li>
         <li><Link to="/">Accueil</Link></li>
-        <li><Link to="/signin">Connexion</Link></li>
-        <li><Link to="/signup">Inscription</Link></li>
+        {user ? (
+          <>
+            <li className="nav-user">{user.displayUsername ?? user.username}</li>
+            <li><button type="button" onClick={signOut}>Déconnexion</button></li>
+          </>
+        ) : (
+          <>
+            <li><Link to="/signin">Connexion</Link></li>
+            <li><Link to="/signup">Inscription</Link></li>
+          </>
+        )}
       </ul>
     </nav>
   );
