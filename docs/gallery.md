@@ -38,19 +38,33 @@ Le serveur vérifie tout, mais le front applique les mêmes règles pour affiche
 - image : `file.type` parmi `image/png`, `image/jpeg`, `image/webp`, et `file.size` au plus `5 * 1024 * 1024`. Le serveur ne croit ni l'extension ni le type annoncé : il lit les premiers octets du fichier ;
 - `boardId` : facultatif, il faut être membre du tableau.
 
-## Parcourir la galerie
+## Parcourir et chercher
 
-Les dessins de tout le monde, le plus récent en premier, par pages :
+Les dessins de tout le monde, par pages, avec des filtres et un tri :
 
 ```js
-const res = await fetch(
-  `/api/drawings?limit=20${cursor ? `&cursor=${cursor}` : ""}`,
-);
-const { drawings, nextCursor } = await res.json();
-// nextCursor : à passer pour la page suivante, null à la dernière
+const params = new URLSearchParams({ q: "chat", sort: "title", limit: 20 });
+if (cursor) params.set("cursor", cursor);
+
+const res = await fetch(`/api/drawings?${params}`);
+const { drawings, nextCursor, total } = await res.json();
+// nextCursor : à passer, avec les mêmes filtres, pour la page suivante.
+// null à la dernière page. total : le nombre de dessins qui correspondent.
 ```
 
-`limit` va de 1 à 50, 20 par défaut.
+| Paramètre | Ce qu'il fait                                                                                       |
+| --------- | --------------------------------------------------------------------------------------------------- |
+| `q`       | Des mots dans le titre, majuscules ignorées (« CHAT » trouve « Mon chat »). 100 caractères au plus. |
+| `author`  | Le pseudo de l'auteur, majuscules ignorées.                                                         |
+| `from`    | Publiés à partir de ce moment : une date ISO, comme `new Date(...).toISOString()`.                  |
+| `to`      | Publiés jusqu'à ce moment, compris. Pas avant `from`.                                               |
+| `sort`    | `recent` (le plus récent en premier, par défaut), `oldest`, `title` (A à Z), `title_desc` (Z à A).  |
+| `limit`   | De 1 à 50, 20 par défaut.                                                                           |
+| `cursor`  | Le `nextCursor` de la page précédente.                                                              |
+
+- Un paramètre vide (`q=`) ne filtre rien.
+- Pour une journée entière dans le fuseau de l'utilisateur : `from = new Date("2026-11-09T00:00").toISOString()` et `to = new Date("2026-11-09T23:59:59.999").toISOString()`.
+- Les accents comptent : « ete » ne trouve pas « été ».
 
 ## Un dessin
 
@@ -77,27 +91,27 @@ Pour l'afficher : `<img src={drawing.imageUrl} alt={drawing.title} loading="lazy
 
 ## Routes
 
-| Action               | Requête                                           | Réponse                        |
-| -------------------- | ------------------------------------------------- | ------------------------------ |
-| Publier              | `POST /api/drawings` (formulaire, voir plus haut) | 201 `{ drawing }`              |
-| Parcourir            | `GET /api/drawings?limit=&cursor=`                | 200 `{ drawings, nextCursor }` |
-| Un dessin            | `GET /api/drawings/:id`                           | 200 `{ drawing }`              |
-| L'image              | `GET /api/drawings/:id/image`                     | 200, l'image                   |
-| Supprimer (l'auteur) | `DELETE /api/drawings/:id`                        | 204                            |
+| Action               | Requête                                                       | Réponse                               |
+| -------------------- | ------------------------------------------------------------- | ------------------------------------- |
+| Publier              | `POST /api/drawings` (formulaire, voir plus haut)             | 201 `{ drawing }`                     |
+| Parcourir, chercher  | `GET /api/drawings?q=&author=&from=&to=&sort=&limit=&cursor=` | 200 `{ drawings, nextCursor, total }` |
+| Un dessin            | `GET /api/drawings/:id`                                       | 200 `{ drawing }`                     |
+| L'image              | `GET /api/drawings/:id/image`                                 | 200, l'image                          |
+| Supprimer (l'auteur) | `DELETE /api/drawings/:id`                                    | 204                                   |
 
 ## Erreurs
 
-| Statut | `error`                 | Quand                                                                                                                              |
-| ------ | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| 400    | `VALIDATION_ERROR`      | Titre, `boardId`, `limit` ou `cursor` invalide, image absente, formulaire mal formé. `fields` donne le champ quand c'est possible. |
-| 401    | `UNAUTHENTICATED`       | Pas connecté                                                                                                                       |
-| 403    | `NOT_AUTHOR`            | Supprimer le dessin de quelqu'un d'autre                                                                                           |
-| 404    | `DRAWING_NOT_FOUND`     | Ce dessin n'existe pas, ou plus                                                                                                    |
-| 404    | `BOARD_NOT_FOUND`       | `boardId` d'un tableau inexistant, ou dont vous n'êtes pas membre                                                                  |
-| 404    | `IMAGE_NOT_FOUND`       | Le fichier de l'image a disparu du serveur                                                                                         |
-| 413    | `FILE_TOO_LARGE`        | Image de plus de 5 Mo                                                                                                              |
-| 415    | `UNSUPPORTED_FILE_TYPE` | Ni PNG, ni JPEG, ni WebP                                                                                                           |
-| 429    | `TOO_MANY_UPLOADS`      | Plus de 20 dessins publiés en une heure. Les envois refusés ne comptent pas.                                                       |
+| Statut | `error`                 | Quand                                                                                                                                                                        |
+| ------ | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 400    | `VALIDATION_ERROR`      | Titre, `boardId`, ou paramètre de recherche invalide (`from` après `to`, tri inconnu...), image absente, formulaire mal formé. `fields` donne le champ quand c'est possible. |
+| 401    | `UNAUTHENTICATED`       | Pas connecté                                                                                                                                                                 |
+| 403    | `NOT_AUTHOR`            | Supprimer le dessin de quelqu'un d'autre                                                                                                                                     |
+| 404    | `DRAWING_NOT_FOUND`     | Ce dessin n'existe pas, ou plus                                                                                                                                              |
+| 404    | `BOARD_NOT_FOUND`       | `boardId` d'un tableau inexistant, ou dont vous n'êtes pas membre                                                                                                            |
+| 404    | `IMAGE_NOT_FOUND`       | Le fichier de l'image a disparu du serveur                                                                                                                                   |
+| 413    | `FILE_TOO_LARGE`        | Image de plus de 5 Mo                                                                                                                                                        |
+| 415    | `UNSUPPORTED_FILE_TYPE` | Ni PNG, ni JPEG, ni WebP                                                                                                                                                     |
+| 429    | `TOO_MANY_UPLOADS`      | Plus de 20 dessins publiés en une heure. Les envois refusés ne comptent pas.                                                                                                 |
 
 Affichez un message en français par `error`, comme pour l'auth.
 
