@@ -5,6 +5,7 @@ import { pinoHttp } from "pino-http";
 import { auth } from "./auth.js";
 import { boardsRouter } from "./boards.js";
 import { prisma } from "./db.js";
+import { drawingsRouter } from "./drawings.js";
 import { logger } from "./logger.js";
 import { requireAuth } from "./requireAuth.js";
 
@@ -59,6 +60,9 @@ app.get("/api/me", requireAuth, (req, res) => {
 
 // Drawing boards, for signed-in users only
 app.use("/api/boards", requireAuth, boardsRouter);
+
+// The gallery, for signed-in users only
+app.use("/api/drawings", requireAuth, drawingsRouter);
 
 app.use((req, res) => {
   res.status(404).json({ error: "NOT_FOUND" });

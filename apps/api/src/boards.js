@@ -38,7 +38,7 @@ async function withNewCode(write) {
 }
 
 // What other users may see of someone: never the email
-const publicUser = {
+export const publicUser = {
   select: { id: true, username: true, displayUsername: true, image: true },
 };
 
