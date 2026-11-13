@@ -8,17 +8,28 @@ import { prisma } from "./db.js";
 import {
   deleteImage,
   detectImageType,
+  imagePath,
   MAX_IMAGE_BYTES,
   saveImage,
 } from "./storage.js";
 import { validateBody } from "./validate.js";
 
 // The gallery. Mounted behind requireAuth: req.user is always set.
+// Every signed-in user sees every drawing; only its author deletes it.
 export const drawingsRouter = express.Router();
 
 // What the front gets: the author without email, and where to load the image
 function drawingJson(drawing) {
   return { ...drawing, imageUrl: `/api/drawings/${drawing.id}/image` };
+}
+
+// The drawing with this id, or null. An id that is not a uuid cannot
+// exist: no need to ask the database.
+function findDrawing(id, query = {}) {
+  if (!z.uuid().safeParse(id).success) {
+    return null;
+  }
+  return prisma.drawing.findUnique({ where: { id }, ...query });
 }
 
 // Keeps the disk from filling up: 20 published drawings per user per hour.
@@ -119,3 +130,100 @@ drawingsRouter.post(
     res.status(201).json({ drawing: drawingJson(drawing) });
   },
 );
+
+const listQuery = z.object({
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+  // The id of the last drawing of the previous page
+  cursor: z.uuid().optional(),
+});
+
+// The gallery, newest first, one page at a time. nextCursor goes in the
+// next request, and is null on the last page.
+drawingsRouter.get("/", async (req, res) => {
+  const parsed = listQuery.safeParse(req.query);
+  if (!parsed.success) {
+    return res.status(400).json({
+      error: "VALIDATION_ERROR",
+      fields: z.flattenError(parsed.error).fieldErrors,
+    });
+  }
+  const { limit, cursor } = parsed.data;
+  // One more than asked: if it comes back, there is a next page
+  const drawings = await prisma.drawing.findMany({
+    take: limit + 1,
+    ...(cursor && { cursor: { id: cursor }, skip: 1 }),
+    // The id breaks ties between drawings published the same millisecond
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    include: { author: publicUser },
+  });
+  const page = drawings.slice(0, limit);
+  res.json({
+    drawings: page.map(drawingJson),
+    nextCursor: drawings.length > limit ? page.at(-1).id : null,
+  });
+});
+
+drawingsRouter.get("/:id", async (req, res) => {
+  const drawing = await findDrawing(req.params.id, {
+    include: { author: publicUser },
+  });
+  if (!drawing) {
+    return res.status(404).json({ error: "DRAWING_NOT_FOUND" });
+  }
+  res.json({ drawing: drawingJson(drawing) });
+});
+
+// The image itself, only for signed-in users: the API sends it, not Nginx
+drawingsRouter.get("/:id/image", async (req, res, next) => {
+  const drawing = await findDrawing(req.params.id, {
+    select: { id: true, mimeType: true },
+  });
+  if (!drawing) {
+    return res.status(404).json({ error: "DRAWING_NOT_FOUND" });
+  }
+  const headers = {
+    // The type found when it was published, not guessed again
+    "Content-Type": drawing.mimeType,
+    "X-Content-Type-Options": "nosniff",
+    // Opened on its own in a tab, the file can run nothing
+    "Content-Security-Policy": "default-src 'none'; sandbox",
+    // An id always points to the same image: the browser keeps it a day,
+    // for this user only
+    "Cache-Control": "private, max-age=86400, immutable",
+  };
+  res.sendFile(imagePath(drawing.id), { headers }, (err) => {
+    if (!err) {
+      return;
+    }
+    if (err.code === "ENOENT" && !res.headersSent) {
+      req.log.error({ drawingId: drawing.id }, "Image file is missing");
+      return res.status(404).json({ error: "IMAGE_NOT_FOUND" });
+    }
+    next(err);
+  });
+});
+
+drawingsRouter.delete("/:id", async (req, res) => {
+  const drawing = await findDrawing(req.params.id, {
+    select: { id: true, authorId: true },
+  });
+  if (!drawing) {
+    return res.status(404).json({ error: "DRAWING_NOT_FOUND" });
+  }
+  if (drawing.authorId !== req.user.id) {
+    return res.status(403).json({ error: "NOT_AUTHOR" });
+  }
+  // deleteMany: a second delete at the same moment finds nothing, no error
+  const { count } = await prisma.drawing.deleteMany({
+    where: { id: drawing.id },
+  });
+  if (count === 0) {
+    return res.status(404).json({ error: "DRAWING_NOT_FOUND" });
+  }
+  // The row goes first: if the file stays, nobody can reach it anymore,
+  // it only takes space
+  await deleteImage(drawing.id).catch((err) => {
+    req.log.error({ err, drawingId: drawing.id }, "Removing an image failed");
+  });
+  res.status(204).end();
+});
