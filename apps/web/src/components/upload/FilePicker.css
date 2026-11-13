@@ -1,0 +1,85 @@
+/* Same look as the sign-in and sign-up forms */
+
+.file-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.file-picker-label {
+  font-size: 23px;
+  font-weight: 600;
+}
+
+/* The real input stays in the page for the keyboard and screen readers,
+   the label is what people see and click */
+.file-picker-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.file-picker-button {
+  align-self: flex-start;
+  padding: 6px 16px;
+  border: 1px solid #d1d5db;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 3px 4px 0 #e5e7eb;
+  color: #4b5563;
+  font-size: 22px;
+  cursor: pointer;
+}
+
+/* The input is hidden: its keyboard focus shows on the button */
+.file-picker:has(.file-picker-input:focus-visible) .file-picker-button,
+.file-picker-button:hover {
+  outline: 2px solid #bfdbfe;
+}
+
+.file-picker-hint {
+  margin: 0;
+  color: #9ca3af;
+  font-family: Arial, sans-serif;
+  font-size: 13px;
+}
+
+.file-picker-chosen {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #4b5563;
+  font-family: Arial, sans-serif;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.file-picker-chosen img {
+  width: 96px;
+  height: 72px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  object-fit: contain;
+  background: #fff;
+}
+
+.file-picker-type {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 96px;
+  height: 72px;
+  flex-shrink: 0;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #f3f4f6;
+  font-weight: 700;
+}
+
+.file-picker-error {
+  margin: 0;
+  color: #dc2626;
+  font-family: Arial, sans-serif;
+  font-size: 13px;
+}
