@@ -1,17 +1,18 @@
 import { randomUUID } from "node:crypto";
 import express from "express";
 import { rateLimit } from "express-rate-limit";
-import multer from "multer";
 import { z } from "zod";
 import { publicUser } from "./boards.js";
 import { prisma } from "./db.js";
 import {
-  deleteImage,
-  detectImageType,
-  imagePath,
+  deleteFile,
+  detectFileType,
+  filePath,
+  IMAGE_TYPES,
   MAX_IMAGE_BYTES,
-  saveImage,
+  saveFile,
 } from "./storage.js";
+import { readUpload } from "./upload.js";
 import { validateBody } from "./validate.js";
 
 // The gallery. Mounted behind requireAuth: req.user is always set.
@@ -44,29 +45,12 @@ const publishLimiter = rateLimit({
   message: { error: "TOO_MANY_UPLOADS" },
 });
 
-// The image stays in memory (5 MB at most) until its first bytes are
-// checked: nothing reaches the disk before that. One file, two text fields.
-const upload = multer({
-  storage: multer.memoryStorage(),
-  limits: { fileSize: MAX_IMAGE_BYTES, files: 1, fields: 2, parts: 3 },
-}).single("image");
-
-// Turns multer's errors into answers. They all come from what was sent:
-// one of the limits above (MulterError), or a broken form found by busboy
-// ("Unexpected end of form"). With the file in memory, nothing on the
-// server's side can fail here.
-function readUpload(req, res, next) {
-  upload(req, res, (err) => {
-    if (!err) {
-      return next();
-    }
-    if (err.code === "LIMIT_FILE_SIZE") {
-      return res.status(413).json({ error: "FILE_TOO_LARGE" });
-    }
-    req.log.warn({ err }, "Upload refused");
-    res.status(400).json({ error: "VALIDATION_ERROR" });
-  });
-}
+// One image (5 MB at most), a title and maybe a board id
+const readImage = readUpload({
+  field: "image",
+  maxBytes: MAX_IMAGE_BYTES,
+  fields: 2,
+});
 
 const publishBody = z.object({
   title: z.string().trim().min(1).max(100),
@@ -79,7 +63,7 @@ const publishBody = z.object({
 drawingsRouter.post(
   "/",
   publishLimiter,
-  readUpload,
+  readImage,
   validateBody(publishBody),
   async (req, res) => {
     if (!req.file) {
@@ -88,8 +72,9 @@ drawingsRouter.post(
         fields: { image: ["Image is required"] },
       });
     }
-    const mimeType = detectImageType(req.file.buffer);
-    if (!mimeType) {
+    // The gallery only takes images: no PDF here
+    const mimeType = detectFileType(req.file.buffer);
+    if (!IMAGE_TYPES.includes(mimeType)) {
       return res.status(415).json({ error: "UNSUPPORTED_FILE_TYPE" });
     }
     const { title, boardId } = req.body;
@@ -103,7 +88,7 @@ drawingsRouter.post(
       }
     }
     const id = randomUUID();
-    await saveImage(id, req.file.buffer);
+    await saveFile(id, req.file.buffer);
     let drawing;
     try {
       drawing = await prisma.drawing.create({
@@ -119,7 +104,7 @@ drawingsRouter.post(
       });
     } catch (err) {
       // Without its row, the file would stay on disk forever
-      await deleteImage(id).catch((cleanupErr) => {
+      await deleteFile(id).catch((cleanupErr) => {
         req.log.error(
           { err: cleanupErr, drawingId: id },
           "Removing an orphan image failed",
@@ -191,7 +176,7 @@ drawingsRouter.get("/:id/image", async (req, res, next) => {
     // for this user only
     "Cache-Control": "private, max-age=86400, immutable",
   };
-  res.sendFile(imagePath(drawing.id), { headers }, (err) => {
+  res.sendFile(filePath(drawing.id), { headers }, (err) => {
     if (!err) {
       return;
     }
@@ -222,7 +207,7 @@ drawingsRouter.delete("/:id", async (req, res) => {
   }
   // The row goes first: if the file stays, nobody can reach it anymore,
   // it only takes space
-  await deleteImage(drawing.id).catch((err) => {
+  await deleteFile(drawing.id).catch((err) => {
     req.log.error({ err, drawingId: drawing.id }, "Removing an image failed");
   });
   res.status(204).end();
