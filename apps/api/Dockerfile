@@ -32,6 +32,9 @@ COPY apps/api/package.json apps/api/
 COPY --from=migrate /app/apps/api/generated apps/api/generated
 COPY apps/api/src apps/api/src
 WORKDIR /app/apps/api
+# Published images. A new named volume mounted here takes this folder's
+# owner, so the API, which runs as node, can write in it.
+RUN mkdir uploads && chown node:node uploads
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=3 \
