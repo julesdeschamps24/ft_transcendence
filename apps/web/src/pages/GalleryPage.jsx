@@ -1,8 +1,15 @@
-import { useEffect, useState } from "react";
-import { Link } from "react-router";
+import { useEffect, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router";
+import GallerySearch from "../components/GallerySearch.jsx";
 import FilePicker from "../components/upload/FilePicker.jsx";
 import UploadProgress from "../components/upload/UploadProgress.jsx";
 import { request, uploadForm } from "../lib/api.js";
+import {
+  apiParams,
+  isFiltered,
+  readFilters,
+  writeFilters,
+} from "../lib/gallerySearch.js";
 import { errorMessage, formatDate, NETWORK_ERROR } from "../lib/messages.js";
 import "./GalleryPage.css";
 
@@ -11,40 +18,42 @@ const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"];
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const PAGE_SIZE = 12;
 
-// The gallery: every published drawing, the newest first, and a form to
-// publish an image
+// The gallery: every published drawing, searched and sorted, and a form to
+// publish an image. The search sits in the address: ?q=chat&sort=title
 export default function GalleryPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  // A string: changes only when the search does
+  const searchKey = searchParams.toString();
+  const filters = readFilters(searchParams);
+
   // undefined while loading, null when nobody is signed in
   const [me, setMe] = useState(undefined);
   const [drawings, setDrawings] = useState([]);
   const [nextCursor, setNextCursor] = useState(null);
+  const [total, setTotal] = useState(0);
+  const [searching, setSearching] = useState(true);
   const [listError, setListError] = useState("");
   const [loadingMore, setLoadingMore] = useState(false);
+  // Bumped to load the first page again, after publishing
+  const [reloadKey, setReloadKey] = useState(0);
+  // The search the shown drawings belong to: a "Voir plus" answering after
+  // a new search must not add its drawings to the new results
+  const shownSearch = useRef(searchKey);
 
   useEffect(() => {
-    // The page may be left before the answers arrive
+    // The page may be left before the answer arrives
     let active = true;
     async function load() {
       try {
         // Answers 200 with null when nobody is signed in, where /api/me
         // answers 401: Chrome would show that 401 as a console error
         const session = await request("/api/auth/get-session");
-        if (!active) return;
-        if (!session.body?.user) {
-          setMe(null);
-          return;
-        }
-        setMe(session.body.user);
-        const page = await request(`/api/drawings?limit=${PAGE_SIZE}`);
-        if (!active) return;
-        if (page.status !== 200) {
-          setListError(errorMessage(page));
-          return;
-        }
-        setDrawings(page.body.drawings);
-        setNextCursor(page.body.nextCursor);
+        if (active) setMe(session.body?.user ?? null);
       } catch {
-        if (active) setListError(NETWORK_ERROR);
+        if (active) {
+          setMe(null);
+          setListError(NETWORK_ERROR);
+        }
       }
     }
     load();
@@ -53,18 +62,61 @@ export default function GalleryPage() {
     };
   }, []);
 
+  const signedIn = Boolean(me);
+
+  // The first page, for each new search
+  useEffect(() => {
+    if (!signedIn) return;
+    let active = true;
+    async function search() {
+      setSearching(true);
+      try {
+        const params = apiParams(readFilters(new URLSearchParams(searchKey)), {
+          limit: PAGE_SIZE,
+        });
+        const page = await request(`/api/drawings?${params}`);
+        if (!active) return;
+        shownSearch.current = searchKey;
+        if (page.status !== 200) {
+          setListError(errorMessage(page));
+          setDrawings([]);
+          setNextCursor(null);
+          setTotal(0);
+          return;
+        }
+        setListError("");
+        setDrawings(page.body.drawings);
+        setNextCursor(page.body.nextCursor);
+        setTotal(page.body.total);
+      } catch {
+        if (active) setListError(NETWORK_ERROR);
+      } finally {
+        if (active) setSearching(false);
+      }
+    }
+    search();
+    return () => {
+      active = false;
+    };
+  }, [signedIn, searchKey, reloadKey]);
+
   async function loadMore() {
+    const forSearch = searchKey;
     setLoadingMore(true);
     try {
-      const page = await request(
-        `/api/drawings?limit=${PAGE_SIZE}&cursor=${nextCursor}`,
-      );
+      const params = apiParams(filters, {
+        limit: PAGE_SIZE,
+        cursor: nextCursor,
+      });
+      const page = await request(`/api/drawings?${params}`);
+      if (shownSearch.current !== forSearch) return;
       if (page.status !== 200) {
         setListError(errorMessage(page));
         return;
       }
       setDrawings((current) => [...current, ...page.body.drawings]);
       setNextCursor(page.body.nextCursor);
+      setTotal(page.body.total);
     } catch {
       setListError(NETWORK_ERROR);
     } finally {
@@ -72,8 +124,13 @@ export default function GalleryPage() {
     }
   }
 
+  function search(next) {
+    setSearchParams(writeFilters(next));
+  }
+
   function handleDeleted(id) {
     setDrawings((current) => current.filter((d) => d.id !== id));
+    setTotal((current) => current - 1);
   }
 
   if (me === undefined) {
@@ -93,13 +150,20 @@ export default function GalleryPage() {
     );
   }
 
+  const filtered = isFiltered(filters);
+
   return (
     <main className="gallery">
       <p className="gallery-kicker">Galerie</p>
       <h1>Les dessins de tout le monde</h1>
 
-      <PublishForm
-        onPublished={(drawing) => setDrawings((d) => [drawing, ...d])}
+      <PublishForm onPublished={() => setReloadKey((k) => k + 1)} />
+
+      <GallerySearch
+        key={searchKey}
+        filters={filters}
+        myUsername={me.username}
+        onSearch={search}
       />
 
       {listError && (
@@ -108,24 +172,34 @@ export default function GalleryPage() {
         </p>
       )}
 
-      {drawings.length === 0 && !listError ? (
+      {/* No count next to an error: "0 dessin" would be wrong */}
+      <p className="gallery-count" aria-live="polite" hidden={!!listError}>
+        {searching
+          ? "Recherche..."
+          : `${total} dessin${total > 1 ? "s" : ""}${filtered ? ` trouvé${total > 1 ? "s" : ""}` : ""}`}
+      </p>
+
+      {!searching && drawings.length === 0 && !listError ? (
         <p className="gallery-empty">
-          Aucun dessin publié pour l'instant. Soyez le premier !
+          {filtered
+            ? "Aucun dessin ne correspond à cette recherche."
+            : "Aucun dessin publié pour l'instant. Soyez le premier !"}
         </p>
       ) : (
-        <ul className="gallery-grid">
+        <ul className="gallery-grid" aria-busy={searching}>
           {drawings.map((drawing) => (
             <DrawingCard
               key={drawing.id}
               drawing={drawing}
               mine={drawing.authorId === me.id}
               onDeleted={handleDeleted}
+              onAuthor={(username) => search({ ...filters, author: username })}
             />
           ))}
         </ul>
       )}
 
-      {nextCursor && (
+      {nextCursor && !searching && (
         <button
           className="gallery-more"
           type="button"
@@ -216,7 +290,7 @@ function PublishForm({ onPublished }) {
 }
 
 // One drawing. Its author deletes it in two clicks, so a slip does nothing.
-function DrawingCard({ drawing, mine, onDeleted }) {
+function DrawingCard({ drawing, mine, onDeleted, onAuthor }) {
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState("");
 
@@ -246,8 +320,16 @@ function DrawingCard({ drawing, mine, onDeleted }) {
       <img src={drawing.imageUrl} alt={drawing.title} loading="lazy" />
       <h3>{drawing.title}</h3>
       <p className="gallery-card-meta">
-        {drawing.author.displayUsername ?? drawing.author.username} ·{" "}
-        {formatDate(drawing.createdAt)}
+        {/* Shows every drawing of this author */}
+        <button
+          className="gallery-card-author"
+          type="button"
+          onClick={() => onAuthor(drawing.author.username)}
+          title="Voir ses dessins"
+        >
+          {drawing.author.displayUsername ?? drawing.author.username}
+        </button>{" "}
+        · {formatDate(drawing.createdAt)}
       </p>
       {mine && (
         <button
