@@ -1,5 +1,6 @@
 import { Route, Routes } from "react-router";
 import Home from "./pages/Home.jsx";
+import GalleryPage from "./pages/GalleryPage.jsx";
 import NotFoundPage from "./pages/NotFoundPage.jsx";
 import PrivacyPage from "./pages/PrivacyPage.jsx";
 import TermsPage from "./pages/TermsPage.jsx";
@@ -17,6 +18,7 @@ export default function App() {
       <main>
         <Routes>
           <Route index element={<Home />} />
+          <Route path="gallery" element={<GalleryPage />} />
           <Route path="privacy" element={<PrivacyPage />} />
           <Route path="terms" element={<TermsPage />} />
           <Route path="signin" element={<SignIn />} />

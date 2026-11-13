@@ -7,6 +7,7 @@ function Nav() {
       <ul>
         <li>Logo</li>
         <li><Link to="/">Accueil</Link></li>
+        <li><Link to="/gallery">Galerie</Link></li>
         <li><Link to="/signin">Connexion</Link></li>
         <li><Link to="/signup">Inscription</Link></li>
       </ul>

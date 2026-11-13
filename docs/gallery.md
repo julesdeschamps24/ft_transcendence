@@ -4,6 +4,10 @@ Publier un dessin, parcourir la galerie, afficher un dessin, le supprimer. Tout 
 
 Un dessin publié est une image : PNG, JPEG ou WebP, 5 Mo au plus. Publier depuis un tableau ou importer un fichier, c'est la même route.
 
+## Dans le front
+
+La page `/gallery` (`apps/web/src/pages/GalleryPage.jsx`) fait tout ce qui suit. Pour un autre formulaire avec un fichier, réutilisez ses deux composants : `FilePicker` (vérifie le type et la taille, montre un aperçu) et `UploadProgress` (barre de progression), dans `apps/web/src/components/upload/`, avec `uploadForm` de `apps/web/src/lib/api.js`.
+
 ## Publier
 
 Depuis un tableau, le canvas devient un PNG :
