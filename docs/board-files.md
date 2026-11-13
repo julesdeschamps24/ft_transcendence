@@ -2,6 +2,16 @@
 
 Les membres d'un tableau y joignent des fichiers de référence : des images (PNG, JPEG, WebP) ou des PDF, 10 Mo au plus. Seuls les membres du tableau les voient. Tout passe par `/api/boards/:id/files` : il faut être connecté (voir [docs/auth.md](auth.md)) et membre du tableau (voir [docs/realtime.md](realtime.md)).
 
+## Dans le front
+
+Le composant `BoardFiles` (`apps/web/src/components/BoardFiles.jsx`) fait tout ce qui suit : la liste, joindre avec aperçu et barre de progression, ouvrir, supprimer. Pour la page du tableau :
+
+```jsx
+<BoardFiles boardId={board.id} ownerId={board.ownerId} me={user} />
+```
+
+En attendant cette page, il est visible seul sur `/boards/:id/files`.
+
 ## Joindre un fichier
 
 ```js
