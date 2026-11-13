@@ -12,8 +12,8 @@ export const auth = betterAuth({
   baseURL: env.BETTER_AUTH_URL,
   database: prismaAdapter(prisma, { provider: "postgresql" }),
   // Password of 8 to 128 characters, hashed with scrypt.
-  // Signing up also signs the user in.
-  emailAndPassword: { enabled: true },
+  // Account creation does not open a session; the user signs in separately.
+  emailAndPassword: { enabled: true, autoSignIn: false },
   // Unique username: 3 to 30 letters, digits, _ or .
   plugins: [username()],
   hooks: {

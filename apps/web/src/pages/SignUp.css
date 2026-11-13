@@ -71,6 +71,13 @@
   line-height: 1.2;
 }
 
+.auth-error {
+  margin: 0;
+  color: #b91c1c;
+  font-size: 15px;
+  text-align: center;
+}
+
 .password-input input {
   margin-bottom: 0;
   padding-right: 44px;

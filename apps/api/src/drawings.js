@@ -19,8 +19,14 @@ import { validateBody } from "./validate.js";
 export const drawingsRouter = express.Router();
 
 // What the front gets: the author without email, and where to load the image
-function drawingJson(drawing) {
-  return { ...drawing, imageUrl: `/api/drawings/${drawing.id}/image` };
+function drawingJson(drawing, userId) {
+  const { _count, votes, ...publicDrawing } = drawing;
+  return {
+    ...publicDrawing,
+    imageUrl: `/api/drawings/${drawing.id}/image`,
+    voteCount: _count?.votes ?? 0,
+    hasVoted: Boolean(userId && votes?.length),
+  };
 }
 
 // The drawing with this id, or null. An id that is not a uuid cannot
@@ -127,7 +133,7 @@ drawingsRouter.post(
       });
       throw err;
     }
-    res.status(201).json({ drawing: drawingJson(drawing) });
+    res.status(201).json({ drawing: drawingJson(drawing, req.user.id) });
   },
 );
 
@@ -154,23 +160,65 @@ drawingsRouter.get("/", async (req, res) => {
     ...(cursor && { cursor: { id: cursor }, skip: 1 }),
     // The id breaks ties between drawings published the same millisecond
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-    include: { author: publicUser },
+    include: {
+      author: publicUser,
+      _count: { select: { votes: true } },
+      votes: { where: { userId: req.user.id }, select: { userId: true } },
+    },
   });
   const page = drawings.slice(0, limit);
   res.json({
-    drawings: page.map(drawingJson),
+    drawings: page.map((drawing) => drawingJson(drawing, req.user.id)),
     nextCursor: drawings.length > limit ? page.at(-1).id : null,
   });
 });
 
 drawingsRouter.get("/:id", async (req, res) => {
   const drawing = await findDrawing(req.params.id, {
-    include: { author: publicUser },
+    include: {
+      author: publicUser,
+      _count: { select: { votes: true } },
+      votes: { where: { userId: req.user.id }, select: { userId: true } },
+    },
   });
   if (!drawing) {
     return res.status(404).json({ error: "DRAWING_NOT_FOUND" });
   }
-  res.json({ drawing: drawingJson(drawing) });
+  res.json({ drawing: drawingJson(drawing, req.user.id) });
+});
+
+drawingsRouter.post("/:id/vote", async (req, res) => {
+  const drawing = await findDrawing(req.params.id, { select: { id: true } });
+  if (!drawing) {
+    return res.status(404).json({ error: "DRAWING_NOT_FOUND" });
+  }
+  try {
+    await prisma.drawingVote.upsert({
+      where: { drawingId_userId: { drawingId: drawing.id, userId: req.user.id } },
+      create: { drawingId: drawing.id, userId: req.user.id },
+      update: {},
+    });
+  } catch (err) {
+    // Two clicks can race before either request sees the existing vote.
+    // The unique key makes the second request a successful no-op.
+    if (err?.code !== "P2002") {
+      throw err;
+    }
+  }
+  const voteCount = await prisma.drawingVote.count({ where: { drawingId: drawing.id } });
+  res.json({ voteCount, hasVoted: true });
+});
+
+drawingsRouter.delete("/:id/vote", async (req, res) => {
+  const drawing = await findDrawing(req.params.id, { select: { id: true } });
+  if (!drawing) {
+    return res.status(404).json({ error: "DRAWING_NOT_FOUND" });
+  }
+  await prisma.drawingVote.deleteMany({
+    where: { drawingId: drawing.id, userId: req.user.id },
+  });
+  const voteCount = await prisma.drawingVote.count({ where: { drawingId: drawing.id } });
+  res.json({ voteCount, hasVoted: false });
 });
 
 // The image itself, only for signed-in users: the API sends it, not Nginx
