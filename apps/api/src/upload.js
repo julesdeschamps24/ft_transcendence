@@ -7,6 +7,8 @@ import multer from "multer";
 export function readUpload({ field, maxBytes, fields }) {
   const upload = multer({
     storage: multer.memoryStorage(),
+    // Browsers send file names in UTF-8: "croquis-été.pdf" stays readable
+    defParamCharset: "utf8",
     limits: {
       fileSize: maxBytes,
       files: 1,
