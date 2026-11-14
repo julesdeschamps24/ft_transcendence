@@ -15,25 +15,27 @@ datasource db {
 // Ids are random strings that Better Auth generates.
 
 model User {
-  id              String        @id
-  email           String        @unique
-  emailVerified   Boolean       @default(false)
+  id               String           @id
+  email            String           @unique
+  emailVerified    Boolean          @default(false)
   // Display name. Better Auth requires it, the front sends the username.
-  name            String
+  name             String
   // Unique, stored in lowercase by the username plugin
-  username        String        @unique
+  username         String           @unique
   // The username as typed, with its capital letters
-  displayUsername String?
-  image           String?
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
-  sessions        Session[]
-  accounts        Account[]
-  ownedBoards     Board[]
-  boards          BoardMember[]
-  strokes         Stroke[]
-  drawings        Drawing[]
-  boardFiles      BoardFile[]
+  displayUsername  String?
+  image            String?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  sessions         Session[]
+  accounts         Account[]
+  ownedBoards      Board[]
+  boards           BoardMember[]
+  strokes          Stroke[]
+  drawings         Drawing[]
+  boardFiles       BoardFile[]
+  challengeEntries ChallengeEntry[]
+  badges           UserBadge[]
 }
 
 // One row per signed-in browser. The cookie holds the token.
@@ -148,18 +150,20 @@ model Stroke {
 // A drawing published in the gallery: an image file on disk (see
 // src/storage.js), and here who published it and where it comes from
 model Drawing {
-  id        String   @id @default(uuid())
-  title     String
-  authorId  String
-  author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  id             String          @id @default(uuid())
+  title          String
+  authorId       String
+  author         User            @relation(fields: [authorId], references: [id], onDelete: Cascade)
   // The board it was drawn on, if any. The drawing stays if the board goes.
-  boardId   String?
-  board     Board?   @relation(fields: [boardId], references: [id], onDelete: SetNull)
+  boardId        String?
+  board          Board?          @relation(fields: [boardId], references: [id], onDelete: SetNull)
   // image/png, image/jpeg or image/webp, found from the file's first bytes
-  mimeType  String
+  mimeType       String
   // In bytes
-  size      Int
-  createdAt DateTime @default(now())
+  size           Int
+  // Set when the drawing was entered in a daily challenge
+  challengeEntry ChallengeEntry?
+  createdAt      DateTime        @default(now())
 
   // The gallery lists the newest first
   @@index([createdAt])
@@ -186,4 +190,46 @@ model BoardFile {
   // A board's files, the newest first
   @@index([boardId, createdAt])
   @@index([uploaderId])
+}
+
+// The theme of one day. Written the first time someone asks for that day's
+// challenge: the theme stays the same even if the list in the code changes.
+model DailyChallenge {
+  // A day in France, from midnight to midnight Paris time (see src/day.js)
+  day       DateTime         @id @db.Date
+  theme     String
+  entries   ChallengeEntry[]
+  createdAt DateTime         @default(now())
+}
+
+// Someone's entry in a day's challenge: one drawing they published that day.
+// Its points are fixed when it is created (see src/scores.js).
+model ChallengeEntry {
+  id        String         @id @default(uuid())
+  day       DateTime       @db.Date
+  challenge DailyChallenge @relation(fields: [day], references: [day])
+  userId    String
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Deleting the drawing removes the entry, and its points with it
+  drawingId String         @unique
+  drawing   Drawing        @relation(fields: [drawingId], references: [id], onDelete: Cascade)
+  points    Int
+  createdAt DateTime       @default(now())
+
+  // One entry per user and per day. Also finds a user's entries, by day.
+  @@unique([userId, day])
+  // A day's entries, the newest first
+  @@index([day, createdAt])
+}
+
+// A badge someone has unlocked, kept for good. What each badge asks for is
+// in the code (src/badges.js): here, only who got which one and when.
+model UserBadge {
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Its key in src/badges.js: "first_drawing", "streak_7"...
+  badge      String
+  unlockedAt DateTime @default(now())
+
+  @@id([userId, badge])
 }
