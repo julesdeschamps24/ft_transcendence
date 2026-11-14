@@ -2,6 +2,12 @@
 
 Le défi du jour, les points, les séries, le classement et les badges. Tout est enregistré en base et passe par l'API : il faut être connecté (voir [docs/auth.md](auth.md)).
 
+## Dans le front
+
+- `RewardToast` (`apps/web/src/components/gamification/`) : la notification des points et des badges gagnés. `rewardFrom({ points, streak, badges })` (dans `apps/web/src/lib/badges.js`) prépare ce qu'elle montre, ou `null` s'il n'y a rien. La galerie s'en sert après une publication.
+- `ProgressPanel` (même dossier) : points, rang, séries et badges avec leurs barres de progression. Il affiche la réponse de `GET /api/me/progress`, la page la charge : une page de profil peut le reprendre.
+- `apps/web/src/lib/badges.js` : le nom et la description de chaque badge en français, à compléter quand l'API en ajoute un.
+
 ## Les règles
 
 - **Défi du jour.** Chaque jour a un thème, le même pour tout le monde. Un jour va de minuit à minuit, heure de Paris, quel que soit le fuseau du joueur.
