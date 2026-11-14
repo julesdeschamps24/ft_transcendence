@@ -4,6 +4,7 @@ Le défi du jour, les points, les séries, le classement et les badges. Tout est
 
 ## Dans le front
 
+- La page `/challenge` (`apps/web/src/pages/ChallengePage.jsx`) : le thème et le temps restant, participer (publier puis inscrire le dessin), les participations du jour, ma progression et les règles. Un lien « Défi » dans la navigation.
 - `RewardToast` (`apps/web/src/components/gamification/`) : la notification des points et des badges gagnés. `rewardFrom({ points, streak, badges })` (dans `apps/web/src/lib/badges.js`) prépare ce qu'elle montre, ou `null` s'il n'y a rien. La galerie s'en sert après une publication.
 - `ProgressPanel` (même dossier) : points, rang, séries et badges avec leurs barres de progression. Il affiche la réponse de `GET /api/me/progress`, la page la charge : une page de profil peut le reprendre.
 - `apps/web/src/lib/badges.js` : le nom et la description de chaque badge en français, à compléter quand l'API en ajoute un.
