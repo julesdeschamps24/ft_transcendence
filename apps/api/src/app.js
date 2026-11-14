@@ -5,6 +5,7 @@ import { pinoHttp } from "pino-http";
 import { auth } from "./auth.js";
 import { boardFilesRouter } from "./boardFiles.js";
 import { boardsRouter } from "./boards.js";
+import { challengesRouter } from "./challenges.js";
 import { prisma } from "./db.js";
 import { drawingsRouter } from "./drawings.js";
 import { logger } from "./logger.js";
@@ -65,6 +66,9 @@ app.use("/api/boards", requireAuth, boardsRouter);
 
 // The gallery, for signed-in users only
 app.use("/api/drawings", requireAuth, drawingsRouter);
+
+// The daily challenge, for signed-in users only
+app.use("/api/challenges", requireAuth, challengesRouter);
 
 app.use((req, res) => {
   res.status(404).json({ error: "NOT_FOUND" });

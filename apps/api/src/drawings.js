@@ -20,7 +20,7 @@ import { validateBody } from "./validate.js";
 export const drawingsRouter = express.Router();
 
 // What the front gets: the author without email, and where to load the image
-function drawingJson(drawing) {
+export function drawingJson(drawing) {
   return { ...drawing, imageUrl: `/api/drawings/${drawing.id}/image` };
 }
 
