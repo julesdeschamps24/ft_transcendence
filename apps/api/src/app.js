@@ -9,6 +9,7 @@ import { challengesRouter } from "./challenges.js";
 import { prisma } from "./db.js";
 import { drawingsRouter } from "./drawings.js";
 import { logger } from "./logger.js";
+import { progressRouter } from "./progress.js";
 import { requireAuth } from "./requireAuth.js";
 
 const app = express();
@@ -69,6 +70,9 @@ app.use("/api/drawings", requireAuth, drawingsRouter);
 
 // The daily challenge, for signed-in users only
 app.use("/api/challenges", requireAuth, challengesRouter);
+
+// My points, streaks and badges
+app.use("/api/me/progress", requireAuth, progressRouter);
 
 app.use((req, res) => {
   res.status(404).json({ error: "NOT_FOUND" });

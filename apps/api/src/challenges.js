@@ -1,5 +1,6 @@
 import express from "express";
 import { z } from "zod";
+import { awardBadgesAfter } from "./badges.js";
 import { publicUser } from "./boards.js";
 import { dayEnd, dayOf, fromDate, toDate } from "./day.js";
 import { prisma } from "./db.js";
@@ -191,6 +192,7 @@ challengesRouter.post(
       }
       throw err;
     }
-    res.status(201).json({ entry: entryJson(entry), streak });
+    const newBadges = await awardBadgesAfter(req);
+    res.status(201).json({ entry: entryJson(entry), streak, newBadges });
   },
 );
