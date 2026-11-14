@@ -3,6 +3,7 @@ import Home from "./pages/Home.jsx";
 import GalleryPage from "./pages/GalleryPage.jsx";
 import BoardFilesPage from "./pages/BoardFilesPage.jsx";
 import ChallengePage from "./pages/ChallengePage.jsx";
+import LeaderboardPage from "./pages/LeaderboardPage.jsx";
 import NotFoundPage from "./pages/NotFoundPage.jsx";
 import PrivacyPage from "./pages/PrivacyPage.jsx";
 import TermsPage from "./pages/TermsPage.jsx";
@@ -23,6 +24,7 @@ export default function App() {
           <Route path="gallery" element={<GalleryPage />} />
           <Route path="boards/:id/files" element={<BoardFilesPage />} />
           <Route path="challenge" element={<ChallengePage />} />
+          <Route path="leaderboard" element={<LeaderboardPage />} />
           <Route path="privacy" element={<PrivacyPage />} />
           <Route path="terms" element={<TermsPage />} />
           <Route path="signin" element={<SignIn />} />
