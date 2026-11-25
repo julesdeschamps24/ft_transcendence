@@ -1,4 +1,4 @@
-import { randomInt } from "node:crypto";
+import { randomInt, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import express from "express";
 import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
@@ -20,6 +20,22 @@ function generateCode() {
     code += CODE_ALPHABET[randomInt(CODE_ALPHABET.length)];
   }
   return code;
+}
+
+function hashRoomPassword(password) {
+  if (!password) return null;
+  const salt = randomBytes(16);
+  const hash = scryptSync(password, salt, 64);
+  return `${salt.toString("hex")}:${hash.toString("hex")}`;
+}
+
+function matchesRoomPassword(password, storedHash) {
+  if (!storedHash) return true;
+  const [saltHex, hashHex] = storedHash.split(":");
+  if (!saltHex || !hashHex) return false;
+  const expected = Buffer.from(hashHex, "hex");
+  const actual = scryptSync(password, Buffer.from(saltHex, "hex"), expected.length);
+  return expected.length === actual.length && timingSafeEqual(expected, actual);
 }
 
 // Runs write() with a new code. Two boards drawing the same code is very
@@ -44,10 +60,12 @@ export const publicUser = {
 
 // Only the owner gets the code
 function boardJson(board, userId) {
+  const safeBoard = { ...board };
+  delete safeBoard.passwordHash;
   if (board.ownerId === userId) {
-    return board;
+    return safeBoard;
   }
-  const withoutCode = { ...board };
+  const withoutCode = safeBoard;
   delete withoutCode.code;
   return withoutCode;
 }
@@ -75,6 +93,8 @@ boardsRouter.get("/", async (req, res) => {
 
 const createBody = z.object({
   title: z.string().trim().min(1).max(100),
+  maxPlayers: z.number().int().min(2).max(8).default(8),
+  password: z.string().max(40).optional().default(""),
 });
 
 // The owner is a member too: "my boards" and access checks only look there
@@ -85,12 +105,14 @@ boardsRouter.post("/", validateBody(createBody), async (req, res) => {
         title: req.body.title,
         code,
         ownerId: req.user.id,
+        maxPlayers: req.body.maxPlayers,
+        passwordHash: hashRoomPassword(req.body.password),
         members: { create: { userId: req.user.id } },
       },
       include: { owner: publicUser },
     }),
   );
-  res.status(201).json({ board });
+  res.status(201).json({ board: boardJson(board, req.user.id) });
 });
 
 // Against guessing codes: 10 failed attempts per user every 15 minutes.
@@ -112,6 +134,7 @@ const joinBody = z.object({
     .string()
     .transform((code) => code.toUpperCase().replace(/[\s-]/g, ""))
     .pipe(z.string().regex(CODE_PATTERN)),
+  password: z.string().max(40).optional().default(""),
 });
 
 boardsRouter.post(
@@ -125,12 +148,41 @@ boardsRouter.post(
     if (!board) {
       return res.status(404).json({ error: "BOARD_NOT_FOUND" });
     }
-    // Already a member: nothing changes, same answer
-    await prisma.boardMember.upsert({
+    if (!matchesRoomPassword(req.body.password, board.passwordHash)) {
+      return res.status(403).json({ error: "INVALID_ROOM_PASSWORD" });
+    }
+    const existingMembership = await prisma.boardMember.findUnique({
       where: { boardId_userId: { boardId: board.id, userId: req.user.id } },
-      create: { boardId: board.id, userId: req.user.id },
-      update: {},
     });
+    if (existingMembership) {
+      const currentBoard = await prisma.board.findUnique({
+        where: { id: board.id },
+        select: { startedAt: true, participants: true },
+      });
+      if (!currentBoard) return res.status(404).json({ error: "BOARD_NOT_FOUND" });
+      if (currentBoard.startedAt && !currentBoard.participants.includes(req.user.id)) {
+        return res.status(409).json({ error: "GAME_ALREADY_STARTED" });
+      }
+    } else {
+      const joinResult = await prisma.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT "id" FROM "Board" WHERE "id" = ${board.id} FOR UPDATE`;
+        const currentBoard = await tx.board.findUnique({
+          where: { id: board.id },
+          select: { maxPlayers: true, startedAt: true },
+        });
+        if (!currentBoard) return "BOARD_NOT_FOUND";
+        if (currentBoard.startedAt) return "GAME_ALREADY_STARTED";
+        const memberCount = await tx.boardMember.count({ where: { boardId: board.id } });
+        if (memberCount >= currentBoard.maxPlayers) return "BOARD_FULL";
+        await tx.boardMember.create({
+          data: { boardId: board.id, userId: req.user.id },
+        });
+        return null;
+      });
+      if (joinResult) {
+        return res.status(joinResult === "BOARD_NOT_FOUND" ? 404 : 409).json({ error: joinResult });
+      }
+    }
     res.json({ board: { id: board.id, title: board.title } });
   },
 );
@@ -145,6 +197,9 @@ boardsRouter.get("/:id", async (req, res) => {
     },
   });
   if (!board) {
+    return res.status(404).json({ error: "BOARD_NOT_FOUND" });
+  }
+  if (board.startedAt && !board.participants.includes(req.user.id)) {
     return res.status(404).json({ error: "BOARD_NOT_FOUND" });
   }
   res.json({ board: boardJson(board, req.user.id) });
@@ -175,6 +230,9 @@ boardsRouter.delete("/:id/members/:userId", async (req, res) => {
   const board = await findMemberBoard(req.params.id, req.user.id);
   if (!board) {
     return res.status(404).json({ error: "BOARD_NOT_FOUND" });
+  }
+  if (board.startedAt) {
+    return res.status(409).json({ error: "GAME_ALREADY_STARTED" });
   }
   const { userId } = req.params;
   if (userId !== req.user.id && board.ownerId !== req.user.id) {

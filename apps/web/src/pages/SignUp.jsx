@@ -14,6 +14,7 @@ export default function SignUp() {
   const [passwordError, setPasswordError] = useState("");
   const [hasSubmitted, setHasSubmitted] = useState(false);
   const [requestError, setRequestError] = useState("");
+  const [usernameError, setUsernameError] = useState("");
 
   const validatePasswords = (nextPassword = password, nextConfirmation = confirmation) => {
     const error = nextConfirmation && nextPassword !== nextConfirmation
@@ -26,18 +27,25 @@ export default function SignUp() {
   const handleSubmit = async (event) => {
     event.preventDefault();
     setHasSubmitted(true);
+    setUsernameError("");
+    setRequestError("");
 
     if (!validatePasswords()) {
       return;
     }
     const form = new FormData(event.currentTarget);
-    setRequestError("");
+    const username = String(form.get("username") ?? "").trim();
+    if (!/^[A-Za-z0-9_.]{3,30}$/.test(username)) {
+      setUsernameError("Choisis un pseudo de 3 à 30 caractères : lettres, chiffres, _ ou .");
+      document.getElementById("signup-username")?.focus();
+      return;
+    }
     try {
       await apiRequest("/api/auth/sign-up/email", {
         method: "POST",
         body: JSON.stringify({
-          username: form.get("username"),
-          email: form.get("email"),
+          username,
+          email: String(form.get("email") ?? "").trim(),
           password: form.get("password"),
         }),
       });
@@ -45,18 +53,22 @@ export default function SignUp() {
       navigate("/signin");
     } catch (requestErrorValue) {
       const errorMessages = {
-        USERNAME_IS_ALREADY_TAKEN: "Ce pseudo est déjà utilisé.",
-        USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: "Cette adresse mail est déjà utilisée.",
-        USERNAME_REQUIRED: "Le pseudo est obligatoire.",
-        INVALID_USERNAME: "Le pseudo doit contenir entre 3 et 30 caractères valides.",
-        PASSWORD_TOO_SHORT: "Le mot de passe doit contenir au moins 8 caractères.",
-        PASSWORD_TOO_LONG: "Le mot de passe ne doit pas dépasser 128 caractères.",
-        INVALID_EMAIL: "L'adresse mail n'est pas valide.",
-        RATE_LIMITED: "Trop de tentatives. Réessaie dans quelques instants.",
+        USERNAME_IS_ALREADY_TAKEN: "Ce pseudo est déjà pris. Choisis-en un autre.",
+        USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: "Un compte existe déjà avec cette adresse mail. Connecte-toi ou utilise une autre adresse.",
+        USER_ALREADY_EXISTS: "Un compte existe déjà avec cette adresse mail.",
+        USERNAME_REQUIRED: "Saisis un pseudo pour créer ton compte.",
+        INVALID_USERNAME: "Le pseudo doit contenir entre 3 et 30 caractères : lettres, chiffres, _ ou .",
+        PASSWORD_TOO_SHORT: "Ton mot de passe est trop court : utilise au moins 8 caractères.",
+        PASSWORD_TOO_LONG: "Ton mot de passe est trop long : limite-le à 128 caractères.",
+        INVALID_EMAIL: "Cette adresse mail semble incorrecte. Vérifie qu'elle contient bien un nom, @, puis un domaine.",
+        RATE_LIMITED: "Trop de tentatives d'inscription. Patiente quelques instants puis réessaie.",
+        TOO_MANY_REQUESTS: "Trop de tentatives d'inscription. Patiente quelques instants puis réessaie.",
+        DB_UNAVAILABLE: "Le service est temporairement indisponible. Réessaie dans quelques instants.",
+        INTERNAL_ERROR: "Une erreur serveur empêche la création du compte. Réessaie dans quelques instants.",
       };
       setRequestError(
         errorMessages[requestErrorValue.message]
-          ?? "Vérifie les informations saisies puis réessaie.",
+          ?? "Impossible de créer ton compte pour le moment. Vérifie ton pseudo, ton adresse mail et ta connexion, puis réessaie.",
       );
     }
   };
@@ -75,8 +87,16 @@ export default function SignUp() {
           autoComplete="username"
           minLength={3}
           maxLength={30}
+          pattern="[A-Za-z0-9_.]{3,30}"
+          aria-invalid={Boolean(usernameError)}
+          aria-describedby={usernameError ? "signup-username-error" : undefined}
           required
         />
+        {usernameError && (
+          <p id="signup-username-error" className="field-error" role="alert">
+            {usernameError}
+          </p>
+        )}
 
         <label htmlFor="signup-email">Mail</label>
         <input id="signup-email" name="email" type="email" autoComplete="email" required />
