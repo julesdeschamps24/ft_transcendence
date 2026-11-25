@@ -2,7 +2,7 @@
 
 Publier un dessin, parcourir la galerie, afficher un dessin, le supprimer. Tout passe par `/api/drawings` : il faut être connecté (voir [docs/auth.md](auth.md)).
 
-Un dessin publié est une image : PNG, JPEG ou WebP, 5 Mo au plus. Publier depuis un tableau ou importer un fichier, c'est la même route.
+Un dessin publié est une image : PNG, JPEG ou WebP, 5 Mo au plus. Publier depuis un tableau ou importer un fichier, c'est la même route. Les dessins envoyés pour une partie multijoueur restent privés des membres du salon jusqu'à la publication collective.
 
 ## Publier
 
@@ -76,6 +76,9 @@ Pour l'afficher : `<img src={drawing.imageUrl} alt={drawing.title} loading="lazy
 | Action               | Requête                                           | Réponse                        |
 | -------------------- | ------------------------------------------------- | ------------------------------ |
 | Publier              | `POST /api/drawings` (formulaire, voir plus haut) | 201 `{ drawing }`              |
+| Envoyer un dessin de partie | `POST /api/drawings/rounds/:boardId/submission` (formulaire `title`, `image`) | 201 `{ submission }` |
+| Résultats de partie  | `GET /api/drawings/rounds/:boardId/submissions` | 200 `{ participants, submissions }` |
+| Publier les résultats | `POST /api/drawings/rounds/:boardId/publish` | 200 `{ publishedCount }` |
 | Parcourir            | `GET /api/drawings?limit=&cursor=`                | 200 `{ drawings, nextCursor }` |
 | Un dessin            | `GET /api/drawings/:id`                           | 200 `{ drawing }`              |
 | L'image              | `GET /api/drawings/:id/image`                     | 200, l'image                   |
@@ -91,9 +94,11 @@ Pour l'afficher : `<img src={drawing.imageUrl} alt={drawing.title} loading="lazy
 | 404    | `DRAWING_NOT_FOUND`     | Ce dessin n'existe pas, ou plus                                                                                                    |
 | 404    | `BOARD_NOT_FOUND`       | `boardId` d'un tableau inexistant, ou dont vous n'êtes pas membre                                                                  |
 | 404    | `IMAGE_NOT_FOUND`       | Le fichier de l'image a disparu du serveur                                                                                         |
+| 409    | `ALREADY_SUBMITTED`     | Le joueur a déjà envoyé son dessin pour cette partie                                                                              |
+| 409    | `SUBMISSIONS_INCOMPLETE` | Tous les participants n'ont pas encore envoyé leur dessin                                                                        |
 | 413    | `FILE_TOO_LARGE`        | Image de plus de 5 Mo                                                                                                              |
 | 415    | `UNSUPPORTED_FILE_TYPE` | Ni PNG, ni JPEG, ni WebP                                                                                                           |
-| 429    | `TOO_MANY_UPLOADS`      | Plus de 20 dessins publiés en une heure. Les envois refusés ne comptent pas.                                                       |
+| 429    | `TOO_MANY_UPLOADS`      | Plus de 20 images envoyées en une heure. Les envois refusés ne comptent pas.                                                       |
 
 Affichez un message en français par `error`, comme pour l'auth.
 

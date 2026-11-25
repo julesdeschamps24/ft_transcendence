@@ -25,9 +25,17 @@ export default function SignIn() {
       window.dispatchEvent(new Event("auth-changed"));
       navigate("/");
     } catch (requestError) {
-      setError(requestError.message === "INVALID_EMAIL_OR_PASSWORD"
-        ? "Adresse mail ou mot de passe incorrect."
-        : "Connexion impossible.");
+      const errorMessages = {
+        INVALID_EMAIL_OR_PASSWORD: "Adresse mail ou mot de passe incorrect. Vérifie les deux informations puis réessaie.",
+        INVALID_EMAIL: "Cette adresse mail semble incorrecte. Vérifie qu'elle contient bien un nom, @, puis un domaine.",
+        RATE_LIMITED: "Trop de tentatives de connexion. Patiente quelques instants puis réessaie.",
+        TOO_MANY_REQUESTS: "Trop de tentatives de connexion. Patiente quelques instants puis réessaie.",
+        DB_UNAVAILABLE: "Le service est temporairement indisponible. Réessaie dans quelques instants.",
+        INTERNAL_ERROR: "Une erreur serveur empêche la connexion. Réessaie dans quelques instants.",
+        REQUEST_FAILED: "Impossible de joindre le service. Vérifie ta connexion internet puis réessaie.",
+      };
+      setError(errorMessages[requestError.message]
+        ?? "Connexion impossible pour le moment. Vérifie tes informations puis réessaie.");
     }
   };
 

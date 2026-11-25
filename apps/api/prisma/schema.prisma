@@ -86,17 +86,21 @@ model Verification {
 
 // A drawing board. Whoever has its code joins it and becomes a member.
 model Board {
-  id        String        @id @default(uuid())
-  title     String
+  id           String        @id @default(uuid())
+  title        String
   // Invitation code, 8 characters. Only the owner sees it and can change it.
-  code      String        @unique
-  ownerId   String
-  owner     User          @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  members   BoardMember[]
-  strokes   Stroke[]
-  drawings  Drawing[]
-  createdAt DateTime      @default(now())
-  updatedAt DateTime      @updatedAt
+  code         String        @unique
+  ownerId      String
+  owner        User          @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  maxPlayers   Int           @default(8)
+  passwordHash String?
+  startedAt    DateTime?
+  participants String[]      @default([])
+  members      BoardMember[]
+  strokes      Stroke[]
+  drawings     Drawing[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
 
   @@index([ownerId])
 }
@@ -149,6 +153,8 @@ model Stroke {
 model Drawing {
   id        String   @id @default(uuid())
   title     String
+  published Boolean  @default(true)
+  gameSubmission Boolean @default(false)
   authorId  String
   author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
   // The board it was drawn on, if any. The drawing stays if the board goes.

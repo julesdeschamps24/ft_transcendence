@@ -15,6 +15,13 @@
   gap: 18px;
 }
 
+.multiplayer-drawing-title {
+  margin: 0;
+  color: #4b5563;
+  font-family: "Caveat", cursive;
+  font-size: clamp(32px, 5vw, 46px);
+}
+
 .drawing-publish {
   width: min(820px, 100%);
   padding: 14px 18px;
@@ -150,8 +157,7 @@
   width: min(820px, 100%);
   height: auto;
   min-height: 0;
-  aspect-ratio: auto !important;
-  min-height: 320px;
+  aspect-ratio: 1 / 1 !important;
   overflow: hidden;
   border: 1px solid #d1d5db;
   border-radius: 4px;
@@ -334,7 +340,6 @@
 
   .drawing-viewport {
     width: 100%;
-    min-height: 480px;
   }
 
   .drawing-sidebar {

@@ -1,15 +1,17 @@
 import { useRef, useState } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import DrawingCanvas from "../components/drawing/DrawingCanvas";
 import { apiRequest } from "../lib/api";
 import "./DrawingPage.css";
 
 export default function DrawingPage() {
   const navigate = useNavigate();
+  const { boardId } = useParams();
   const canvasRef = useRef(null);
   const [title, setTitle] = useState("");
   const [status, setStatus] = useState("");
   const [isPublishing, setIsPublishing] = useState(false);
+  const [alreadySubmitted, setAlreadySubmitted] = useState(false);
 
   const publishDrawing = async (event) => {
     event.preventDefault();
@@ -19,18 +21,37 @@ export default function DrawingPage() {
     }
     setIsPublishing(true);
     setStatus("");
+    setAlreadySubmitted(false);
     try {
       const image = await canvasRef.current.exportImage();
       if (!image) throw new Error("IMAGE_EXPORT_FAILED");
       const form = new FormData();
       form.append("title", title.trim());
       form.append("image", image, "dessin.png");
-      await apiRequest("/api/drawings", { method: "POST", body: form });
-      navigate("/draw");
+      if (boardId) {
+        await apiRequest(`/api/drawings/rounds/${boardId}/submission`, { method: "POST", body: form });
+        navigate(`/results/${boardId}`);
+      } else {
+        await apiRequest("/api/drawings", { method: "POST", body: form });
+        navigate("/gallery");
+      }
     } catch (error) {
-      setStatus(error.message === "UNAUTHENTICATED"
-        ? "Connecte-toi pour publier un dessin."
-        : "La publication a échoué.");
+      if (error.message === "ALREADY_SUBMITTED") {
+        setAlreadySubmitted(true);
+        setStatus("Ce compte a déjà envoyé son dessin. Chaque joueur ne peut envoyer qu'un dessin par partie. Pour le deuxième joueur, connecte-toi avec son compte dans une fenêtre privée ou un autre profil de navigateur.");
+        return;
+      }
+      const messages = {
+        UNAUTHENTICATED: "Connecte-toi pour enregistrer ton dessin.",
+        NOT_A_GAME_PARTICIPANT: "Tu ne fais pas partie de cette partie.",
+        BOARD_NOT_FOUND: "Ce salon n'existe plus.",
+        FILE_TOO_LARGE: "L'image est trop volumineuse. Essaie un dessin plus simple.",
+      };
+      if (error.message === "ALREADY_PUBLISHED") {
+        navigate("/gallery");
+        return;
+      }
+      setStatus(messages[error.message] ?? "L'envoi du dessin a échoué. Vérifie ta connexion puis réessaie.");
     } finally {
       setIsPublishing(false);
     }
@@ -39,6 +60,7 @@ export default function DrawingPage() {
   return (
     <main className="drawing-page">
       <div className="drawing-page-content">
+        {boardId && <h1 className="multiplayer-drawing-title">À toi de dessiner !</h1>}
         <DrawingCanvas ref={canvasRef} players={[{ id: 1, name: "me" }]} myId={1} />
         <form className="drawing-publish" onSubmit={publishDrawing}>
           <label htmlFor="drawing-title">Titre du dessin</label>
@@ -51,10 +73,15 @@ export default function DrawingPage() {
               placeholder="Mon dessin"
             />
             <button type="submit" disabled={isPublishing}>
-              {isPublishing ? "Publication..." : "Publier"}
+              {isPublishing ? (boardId ? "Envoi..." : "Publication...") : (boardId ? "Terminer le dessin" : "Publier")}
             </button>
           </div>
-          {status && <p role="status">{status}</p>}
+          {status && (
+            <p role="status">
+              {status}
+              {alreadySubmitted && <> <Link to={`/results/${boardId}`}>Voir les résultats.</Link></>}
+            </p>
+          )}
         </form>
       </div>
     </main>

@@ -9,7 +9,7 @@ import sizeDraw from "../../imgs/size.png";
 
 const DrawingCanvas = forwardRef(function DrawingCanvas({ players, myId }, ref) {
     // dimensions, player layers
-    const W = 540, H = 675;
+    const W = 540, H = 540;
     const stageRef = useRef(null);
     const layerRefs =  useRef({});
     const activeCanvas = () => layerRefs.current[myId];

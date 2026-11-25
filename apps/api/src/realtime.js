@@ -114,9 +114,19 @@ export function createRealtime(server) {
         // the answer of a board that does not exist
         const membership = await prisma.boardMember.findUnique({
           where: { boardId_userId: { boardId, userId: socket.data.user.id } },
-          select: { board: { select: { id: true, title: true } } },
+          select: {
+            board: {
+              select: { id: true, title: true, startedAt: true, participants: true },
+            },
+          },
         });
         if (!membership) {
+          return ack({ error: "BOARD_NOT_FOUND" });
+        }
+        if (
+          membership.board.startedAt
+          && !membership.board.participants.includes(socket.data.user.id)
+        ) {
           return ack({ error: "BOARD_NOT_FOUND" });
         }
         if (socket.data.boardId !== boardId) {
@@ -132,6 +142,42 @@ export function createRealtime(server) {
         await sendPresence(boardId);
       } catch (err) {
         log.error({ err }, "Joining a board failed");
+        ack({ error: "INTERNAL_ERROR" });
+      }
+    });
+
+    socket.on("game:start", async (ack) => {
+      if (typeof ack !== "function") return;
+      try {
+        const { boardId } = socket.data;
+        if (!boardId) return ack({ error: "NOT_IN_BOARD" });
+        const board = await prisma.board.findUnique({
+          where: { id: boardId },
+          select: { ownerId: true, startedAt: true },
+        });
+        if (!board) return ack({ error: "BOARD_NOT_FOUND" });
+        if (board.ownerId !== socket.data.user.id) {
+          return ack({ error: "NOT_OWNER" });
+        }
+        if (board.startedAt) return ack({ error: "GAME_ALREADY_STARTED" });
+        const sockets = await io.in(boardRoom(boardId)).fetchSockets();
+        const participants = [...new Set(sockets.map((s) => s.data.user.id))];
+        if (participants.length < 2) {
+          return ack({ error: "NOT_ENOUGH_PLAYERS" });
+        }
+        const startedAt = new Date();
+        const result = await prisma.board.updateMany({
+          where: { id: boardId, startedAt: null },
+          data: { startedAt, participants },
+        });
+        if (result.count !== 1) return ack({ error: "GAME_ALREADY_STARTED" });
+        io.to(boardRoom(boardId)).emit("game:started", {
+          boardId,
+          participants,
+        });
+        ack({ participants });
+      } catch (err) {
+        log.error({ err }, "Starting a multiplayer game failed");
         ack({ error: "INTERNAL_ERROR" });
       }
     });
