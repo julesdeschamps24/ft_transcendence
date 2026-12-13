@@ -95,7 +95,7 @@
   background: #f9fafb;
 }
 
-.lobby-player img,
+/* The "?" of an empty seat: players have their Avatar */
 .lobby-player-placeholder {
   display: grid;
   width: 64px;
