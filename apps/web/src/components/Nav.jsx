@@ -36,6 +36,8 @@ function Nav() {
         <li>Logo</li>
         <li><Link to="/">Accueil</Link></li>
         <li><Link to="/gallery">Galerie</Link></li>
+        <li><Link to="/challenge">Défi</Link></li>
+        <li><Link to="/leaderboard">Classement</Link></li>
         {user ? (
           <>
             <li className="nav-user">{user.displayUsername ?? user.username}</li>

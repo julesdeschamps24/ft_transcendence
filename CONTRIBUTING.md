@@ -95,6 +95,12 @@ Côté front : [docs/gallery.md](docs/gallery.md) pour la galerie (publier, parc
 
 Côté API, un fichier envoyé par un client se lit avec `readUpload` (`apps/api/src/upload.js`), qui le garde en mémoire, puis passe par `apps/api/src/storage.js` : son type se lit dans ses premiers octets (`detectFileType`), jamais dans son nom ni dans le type annoncé, et son chemin se construit avec `filePath`, qui n'accepte qu'un uuid.
 
+## Gamification
+
+Côté front : [docs/gamification.md](docs/gamification.md) (défi du jour, progression, classement, badges, et les règles du jeu).
+
+Côté API, les règles des points et des séries sont dans `apps/api/src/scores.js`, les jours (minuit à minuit, heure de Paris) dans `apps/api/src/day.js`. Un badge se déclare dans `BADGES` (`apps/api/src/badges.js`), avec son nom en français côté front. Une nouvelle action qui peut faire gagner un badge appelle `awardBadgesAfter(req)` une fois réussie, et renvoie `newBadges` au front.
+
 ## Secrets
 
 - Jamais de `.env` dans git.

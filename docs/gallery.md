@@ -23,7 +23,7 @@ form.append("boardId", boardId); // seulement depuis un tableau
 form.append("image", blob, "dessin.png");
 
 const res = await fetch("/api/drawings", { method: "POST", body: form });
-// 201 { drawing }
+// 201 { drawing, newBadges }
 ```
 
 Depuis un fichier choisi par l'utilisateur : `form.append("image", input.files[0])`.
@@ -31,6 +31,7 @@ Depuis un fichier choisi par l'utilisateur : `form.append("image", input.files[0
 - Ne mettez pas de `content-type` à la main : le navigateur le remplit lui-même avec le séparateur du formulaire.
 - Le canvas est transparent là où rien n'est dessiné. Pour une image opaque, remplissez un fond blanc avant l'export.
 - Pour une barre de progression, utilisez `XMLHttpRequest` et `xhr.upload.onprogress` : `fetch` ne donne pas l'avancement d'un envoi.
+- `newBadges` : les badges que cette publication vient de faire gagner, souvent aucun (voir [docs/gamification.md](gamification.md)).
 
 Le serveur vérifie tout, mais le front applique les mêmes règles pour afficher l'erreur avant d'envoyer :
 
@@ -93,7 +94,7 @@ Pour l'afficher : `<img src={drawing.imageUrl} alt={drawing.title} loading="lazy
 
 | Action                      | Requête                                                       | Réponse                                         |
 | --------------------------- | ------------------------------------------------------------- | ----------------------------------------------- |
-| Publier                     | `POST /api/drawings` (formulaire, voir plus haut)             | 201 `{ drawing }`                               |
+| Publier                     | `POST /api/drawings` (formulaire, voir plus haut)             | 201 `{ drawing, newBadges }`                    |
 | Envoyer un dessin de partie | `POST /api/drawings/rounds/:boardId/submission` (formulaire `title`, `image`) | 201 `{ submission }`            |
 | Résultats de partie         | `GET /api/drawings/rounds/:boardId/submissions`               | 200 `{ participants, submissions, published }` |
 | Publier les résultats       | `POST /api/drawings/rounds/:boardId/publish`                  | 200 `{ publishedCount }`                        |

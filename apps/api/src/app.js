@@ -5,9 +5,12 @@ import { pinoHttp } from "pino-http";
 import { auth } from "./auth.js";
 import { boardFilesRouter } from "./boardFiles.js";
 import { boardsRouter } from "./boards.js";
+import { challengesRouter } from "./challenges.js";
 import { prisma } from "./db.js";
 import { drawingsRouter } from "./drawings.js";
+import { leaderboardRouter } from "./leaderboard.js";
 import { logger } from "./logger.js";
+import { progressRouter } from "./progress.js";
 import { requireAuth } from "./requireAuth.js";
 
 const app = express();
@@ -65,6 +68,13 @@ app.use("/api/boards", requireAuth, boardsRouter);
 
 // The gallery, for signed-in users only
 app.use("/api/drawings", requireAuth, drawingsRouter);
+
+// The daily challenge, for signed-in users only
+app.use("/api/challenges", requireAuth, challengesRouter);
+
+// My points, streaks and badges, and everyone's ranks
+app.use("/api/me/progress", requireAuth, progressRouter);
+app.use("/api/leaderboard", requireAuth, leaderboardRouter);
 
 app.use((req, res) => {
   res.status(404).json({ error: "NOT_FOUND" });

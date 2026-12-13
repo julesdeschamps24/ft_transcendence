@@ -1,19 +1,15 @@
 import './Home.css';
-import alaualik from '../imgs/alaualik.jpeg';
-import judescha from '../imgs/judescha.jpg';
-import julifern from '../imgs/julifern.jpg';
-import { useNavigate } from 'react-router';
-import { useState } from 'react';
+import { Link, useNavigate } from 'react-router';
+import { useEffect, useState } from 'react';
 import { apiRequest } from '../lib/api';
 
-const players = [
-	{ rank: 1, username: 'MasterPoulet', avatar: alaualik, color: '#ffcc00', positiveVotes: 128 },
-	{ rank: 2, username: 'Juju', avatar: julifern, color: '#c0c0c0', positiveVotes: 96 },
-	{ rank: 3, username: 'Homeless', avatar: judescha, color: '#cd7f32', positiveVotes: 74 },
-];
+const RANK_COLORS = { 1: '#ffcc00', 2: '#c0c0c0', 3: '#cd7f32' };
 
 function Home() {
 	const navigate = useNavigate();
+	// The top 3 of the leaderboard (daily challenge points): undefined while
+	// loading, null when nobody is signed in (the leaderboard needs a session)
+	const [topPlayers, setTopPlayers] = useState(undefined);
 	const [modeModalOpen, setModeModalOpen] = useState(false);
 	const [mode, setMode] = useState('');
 	const [lobbyAction, setLobbyAction] = useState('create');
@@ -24,6 +20,29 @@ function Home() {
 		playerCount: 4,
 		code: '',
 	});
+
+	useEffect(() => {
+		// The page may be left before the answers arrive
+		let active = true;
+		const loadTopPlayers = async () => {
+			try {
+				// 200 with null when nobody is signed in, no console error
+				const session = await apiRequest('/api/auth/get-session');
+				if (!session?.user) {
+					if (active) setTopPlayers(null);
+					return;
+				}
+				const { leaderboard } = await apiRequest('/api/leaderboard?limit=3');
+				if (active) setTopPlayers(leaderboard);
+			} catch {
+				if (active) setTopPlayers([]);
+			}
+		};
+		loadTopPlayers();
+		return () => {
+			active = false;
+		};
+	}, []);
 
 	const openModeModal = () => {
 		setMode('');
@@ -93,19 +112,41 @@ function Home() {
 				<p className="section-kicker">Classement</p>
 				<h1 id="top-players-title">Top 3 des joueurs</h1>
 
-				<div className="players-grid">
-					{players.map((player) => (
-						<article className={`player-card player-card--${player.rank}`} key={player.username}>
-							<span className="player-rank" style={{ color: player.color }}>#{player.rank}</span>
-							<img src={player.avatar} alt={`Photo de profil de ${player.username}`} />
-							<h2>{player.username}</h2>
-							<div className="player-votes" aria-label={`${player.positiveVotes} votes positifs`}>
-								<span aria-hidden="true">♥</span>
-								{player.positiveVotes} votes positifs
-							</div>
-						</article>
-					))}
-				</div>
+				{topPlayers === null && (
+					<p className="top-players-note">
+						<Link to="/signin">Connecte-toi</Link> pour voir le classement.
+					</p>
+				)}
+				{topPlayers?.length === 0 && (
+					<p className="top-players-note">
+						Personne n'a encore de points. <Link to="/challenge">Participe au défi du jour</Link> !
+					</p>
+				)}
+				{topPlayers?.length > 0 && (
+					<>
+						<div className="players-grid">
+							{topPlayers.map(({ rank, points, user }) => {
+								const name = user.displayUsername ?? user.username;
+								return (
+									<article className={`player-card player-card--${rank}`} key={user.id}>
+										<span className="player-rank" style={{ color: RANK_COLORS[rank] }}>#{rank}</span>
+										{user.image
+											? <img src={user.image} alt={`Photo de profil de ${name}`} />
+											: <span className="player-avatar-placeholder" aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span>}
+										<h2>{name}</h2>
+										<div className="player-votes">
+											<span aria-hidden="true">★</span>
+											{points} points
+										</div>
+									</article>
+								);
+							})}
+						</div>
+						<p className="top-players-note">
+							<Link to="/leaderboard">Voir tout le classement</Link>
+						</p>
+					</>
+				)}
 
 				<div className="home-actions">
 					<button className="play-button drawings-button" type="button" onClick={() => navigate('/gallery')}>

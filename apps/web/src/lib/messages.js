@@ -11,6 +11,10 @@ const MESSAGES = {
   BOARD_NOT_FOUND: "Ce tableau n'existe pas, ou vous n'en êtes pas membre.",
   DRAWING_NOT_FOUND: "Ce dessin n'existe plus.",
   FILE_NOT_FOUND: "Ce fichier n'existe plus.",
+  ALREADY_ENTERED: "Vous avez déjà participé au défi d'aujourd'hui.",
+  CHALLENGE_CLOSED:
+    "Ce défi est terminé. Rechargez la page pour voir celui d'aujourd'hui.",
+  DRAWING_NOT_TODAY: "Ce dessin n'a pas été publié aujourd'hui.",
 };
 
 // The message for an API answer. A 413 can come from Nginx itself, without

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import express from "express";
 import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
+import { awardBadgesAfter } from "./badges.js";
 import { publicUser } from "./boards.js";
 import { prisma } from "./db.js";
 import {
@@ -20,7 +21,7 @@ import { validateBody } from "./validate.js";
 export const drawingsRouter = express.Router();
 
 // What the front gets: the author without email, and where to load the image
-function drawingJson(drawing, userId) {
+export function drawingJson(drawing, userId) {
   const { _count, votes, ...publicDrawing } = drawing;
   return {
     ...publicDrawing,
@@ -119,7 +120,12 @@ drawingsRouter.post(
       });
       throw err;
     }
-    res.status(201).json({ drawing: drawingJson(drawing, req.user.id) });
+    // Publishing can unlock a badge: the front shows the new ones
+    const newBadges = await awardBadgesAfter(req);
+    res.status(201).json({
+      drawing: drawingJson(drawing, req.user.id),
+      newBadges,
+    });
   },
 );
 

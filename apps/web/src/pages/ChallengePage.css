@@ -1,0 +1,241 @@
+@import url("https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&display=swap");
+
+/* Same look as the gallery */
+
+.challenge {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 56px 40px 96px;
+  box-sizing: border-box;
+  color: #6b7280;
+  font-family: "Caveat", cursive;
+}
+
+.challenge-kicker {
+  margin: 0;
+  color: #9ca3af;
+  font-size: 28px;
+  text-align: center;
+}
+
+.challenge h1 {
+  margin: 0;
+  color: #4b5563;
+  font-size: clamp(40px, 7vw, 72px);
+  line-height: 1.1;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.challenge-time {
+  margin: 8px 0 32px;
+  font-size: 26px;
+  text-align: center;
+}
+
+.challenge button {
+  padding: 10px 20px;
+  border: 0;
+  border-radius: 10px;
+  background: #2563eb;
+  box-shadow: 3px 4px 0 #bfdbfe;
+  color: #fff;
+  font-family: "Caveat", cursive;
+  font-size: 24px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.challenge button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.challenge button:focus-visible {
+  outline: 2px solid #1e40af;
+  outline-offset: 2px;
+}
+
+.challenge .challenge-next {
+  display: block;
+  margin: -16px auto 32px;
+}
+
+.challenge-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 520px;
+  margin: 0 auto 48px;
+  padding: 24px 28px;
+  box-sizing: border-box;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 5px 6px 0 #bfdbfe;
+}
+
+.challenge-card h2 {
+  margin: 0;
+  color: #4b5563;
+  font-size: 32px;
+}
+
+.challenge-card > label {
+  font-size: 23px;
+  font-weight: 600;
+}
+
+.challenge-card input[type="text"] {
+  padding: 9px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  color: #4b5563;
+  font:
+    20px Arial,
+    sans-serif;
+}
+
+.challenge-card input[type="text"]:focus {
+  outline: 2px solid #bfdbfe;
+  border-color: #2563eb;
+}
+
+.challenge-hint {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  font-size: 14px;
+}
+
+.challenge-done {
+  flex-direction: row;
+  align-items: center;
+  gap: 20px;
+  max-width: 640px;
+  font-size: 22px;
+}
+
+.challenge-done img {
+  width: 160px;
+  flex-shrink: 0;
+  aspect-ratio: 4 / 3;
+  border-radius: 10px;
+  background: #f3f4f6;
+  object-fit: contain;
+}
+
+.challenge-done p {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.challenge-error {
+  margin: 0;
+  color: #dc2626;
+  font-family: Arial, sans-serif;
+  font-size: 14px;
+}
+
+.challenge > .challenge-error {
+  margin-bottom: 24px;
+  text-align: center;
+}
+
+.challenge-section {
+  margin-top: 48px;
+}
+
+.challenge-section > h2 {
+  margin: 0 0 8px;
+  color: #4b5563;
+  font-size: 36px;
+}
+
+.challenge-count {
+  margin: 0 0 14px;
+  font-family: Arial, sans-serif;
+  font-size: 14px;
+}
+
+.challenge-empty {
+  font-size: 26px;
+  text-align: center;
+}
+
+.challenge-empty a,
+.challenge-link a {
+  color: #2563eb;
+}
+
+.challenge-link {
+  margin: 20px 0 0;
+  font-size: 24px;
+  text-align: center;
+}
+
+.challenge-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.entry-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 5px 6px 0 #e5e7eb;
+}
+
+.entry-card img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 10px;
+  background: #f3f4f6;
+  object-fit: contain;
+}
+
+.entry-card h3 {
+  margin: 4px 0 0;
+  color: #4b5563;
+  font-size: 26px;
+  overflow-wrap: anywhere;
+}
+
+.entry-meta {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  font-size: 13px;
+}
+
+.challenge-rules ul {
+  margin: 0;
+  padding-left: 24px;
+  font-size: 24px;
+}
+
+@media (max-width: 600px) {
+  .challenge {
+    padding: 40px 16px 72px;
+  }
+
+  .challenge-card {
+    padding: 20px;
+  }
+
+  .challenge-done {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .challenge-done img {
+    width: 100%;
+  }
+}

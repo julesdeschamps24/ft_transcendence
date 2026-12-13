@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import GallerySearch from "../components/GallerySearch.jsx";
+import RewardToast from "../components/gamification/RewardToast.jsx";
 import FilePicker from "../components/upload/FilePicker.jsx";
 import UploadProgress from "../components/upload/UploadProgress.jsx";
 import { request, uploadForm } from "../lib/api.js";
+import { rewardFrom } from "../lib/badges.js";
 import {
   apiParams,
   isFiltered,
@@ -37,6 +39,8 @@ export default function GalleryPage() {
   const [loadingMore, setLoadingMore] = useState(false);
   // Bumped to load the first page again, after publishing
   const [reloadKey, setReloadKey] = useState(0);
+  // The badges a publication has just unlocked, shown in a notification
+  const [reward, setReward] = useState(null);
   // The search the shown drawings belong to: a "Voir plus" answering after
   // a new search must not add its drawings to the new results
   const shownSearch = useRef(searchKey);
@@ -158,7 +162,12 @@ export default function GalleryPage() {
       <p className="gallery-kicker">Galerie</p>
       <h1>Les dessins de tout le monde</h1>
 
-      <PublishForm onPublished={() => setReloadKey((k) => k + 1)} />
+      <PublishForm
+        onPublished={(drawing, newBadges) => {
+          setReloadKey((k) => k + 1);
+          setReward(rewardFrom({ badges: newBadges }));
+        }}
+      />
 
       <GallerySearch
         key={searchKey}
@@ -210,6 +219,8 @@ export default function GalleryPage() {
           {loadingMore ? "Chargement..." : "Voir plus"}
         </button>
       )}
+
+      <RewardToast reward={reward} onClose={() => setReward(null)} />
     </main>
   );
 }
@@ -241,7 +252,7 @@ function PublishForm({ onPublished }) {
     try {
       const res = await uploadForm("/api/drawings", form, setProgress);
       if (res.status === 201) {
-        onPublished(res.body.drawing);
+        onPublished(res.body.drawing, res.body.newBadges ?? []);
         setTitle("");
         setFile(null);
       } else {
