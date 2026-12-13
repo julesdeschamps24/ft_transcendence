@@ -1,18 +1,111 @@
-import { useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import DrawingCanvas from "../components/drawing/DrawingCanvas";
 import { apiRequest } from "../lib/api";
+import { rewardFrom } from "../lib/badges.js";
 import "./DrawingPage.css";
 
+const ERRORS = {
+  UNAUTHENTICATED: "Connecte-toi pour enregistrer ton dessin.",
+  NOT_A_GAME_PARTICIPANT: "Tu ne fais pas partie de cette partie.",
+  BOARD_NOT_FOUND: "Ce salon n'existe plus.",
+  FILE_TOO_LARGE: "L'image est trop volumineuse. Essaie un dessin plus simple.",
+  ALREADY_SUBMITTED: "Tu as déjà envoyé ton dessin pour cette partie.",
+  ALREADY_ENTERED: "Tu as déjà participé au défi d'aujourd'hui.",
+  CHALLENGE_CLOSED: "Ce défi est terminé.",
+};
+
+// Three ways in:
+// - /draw: the drawing goes to the gallery
+// - /draw?defi=<day>: to the gallery, then into that day's challenge
+// - /draw/<boardId>: a multiplayer round, sent to the other players
 export default function DrawingPage() {
   const navigate = useNavigate();
   const { boardId } = useParams();
+  const [searchParams] = useSearchParams();
+  const challengeDay = boardId ? null : searchParams.get("defi");
   const canvasRef = useRef(null);
   const [title, setTitle] = useState("");
   const [status, setStatus] = useState("");
   const [isPublishing, setIsPublishing] = useState(false);
   const [alreadySubmitted, setAlreadySubmitted] = useState(false);
   const [needsSignIn, setNeedsSignIn] = useState(false);
+  // What to draw: the round's theme or the day's challenge
+  const [theme, setTheme] = useState("");
+
+  const showError = useCallback((code, fallback) => {
+    if (code === "UNAUTHENTICATED") setNeedsSignIn(true);
+    if (code === "ALREADY_SUBMITTED") setAlreadySubmitted(true);
+    setStatus(ERRORS[code] ?? fallback);
+  }, []);
+
+  // A round: its theme, or straight to the results once my drawing is sent
+  useEffect(() => {
+    if (!boardId) return;
+    let active = true;
+    apiRequest(`/api/drawings/rounds/${boardId}/submissions`)
+      .then((round) => {
+        if (!active) return;
+        if (round.mySubmission) {
+          navigate(`/results/${boardId}`, { replace: true });
+        } else {
+          setTheme(round.theme ?? "");
+        }
+      })
+      .catch((error) => {
+        if (!active) return;
+        if (error.message === "GAME_NOT_STARTED") {
+          navigate(`/lobby/${boardId}`, { replace: true });
+          return;
+        }
+        showError(error.message, "Impossible de charger la partie. Recharge la page.");
+      });
+    return () => {
+      active = false;
+    };
+  }, [boardId, navigate, showError]);
+
+  // The challenge: its theme, if it is still today's and I have not entered
+  useEffect(() => {
+    if (!challengeDay) return;
+    let active = true;
+    apiRequest("/api/challenges/today")
+      .then((today) => {
+        if (!active) return;
+        if (today.challenge.day !== challengeDay) {
+          setStatus(ERRORS.CHALLENGE_CLOSED);
+        } else if (today.myEntry) {
+          setStatus(ERRORS.ALREADY_ENTERED);
+        } else {
+          setTheme(today.challenge.theme);
+        }
+      })
+      .catch((error) => {
+        if (active) showError(error.message, "Impossible de charger le défi. Recharge la page.");
+      });
+    return () => {
+      active = false;
+    };
+  }, [challengeDay, showError]);
+
+  // Published, then entered in the challenge. If only the entry fails, the
+  // drawing stays in the gallery: the player is told.
+  const enterChallenge = async (published) => {
+    try {
+      const entered = await apiRequest(`/api/challenges/${challengeDay}/entries`, {
+        method: "POST",
+        body: JSON.stringify({ drawingId: published.drawing.id }),
+      });
+      const reward = rewardFrom({
+        points: entered.entry.points,
+        streak: entered.streak,
+        badges: [...published.newBadges, ...entered.newBadges],
+      });
+      navigate("/challenge", { state: { reward } });
+    } catch (error) {
+      setStatus(`${ERRORS[error.message] ?? "L'inscription au défi a échoué."} Ton dessin est quand même publié dans la galerie.`);
+    }
+  };
 
   const publishDrawing = async (event) => {
     event.preventDefault();
@@ -33,37 +126,41 @@ export default function DrawingPage() {
       if (boardId) {
         await apiRequest(`/api/drawings/rounds/${boardId}/submission`, { method: "POST", body: form });
         navigate(`/results/${boardId}`);
+        return;
+      }
+      const published = await apiRequest("/api/drawings", { method: "POST", body: form });
+      if (challengeDay) {
+        await enterChallenge(published);
       } else {
-        await apiRequest("/api/drawings", { method: "POST", body: form });
         navigate("/gallery");
       }
     } catch (error) {
-      if (error.message === "ALREADY_SUBMITTED") {
-        setAlreadySubmitted(true);
-        setStatus("Ce compte a déjà envoyé son dessin. Chaque joueur ne peut envoyer qu'un dessin par partie. Pour le deuxième joueur, connecte-toi avec son compte dans une fenêtre privée ou un autre profil de navigateur.");
-        return;
-      }
-      const messages = {
-        UNAUTHENTICATED: "Connecte-toi pour enregistrer ton dessin.",
-        NOT_A_GAME_PARTICIPANT: "Tu ne fais pas partie de cette partie.",
-        BOARD_NOT_FOUND: "Ce salon n'existe plus.",
-        FILE_TOO_LARGE: "L'image est trop volumineuse. Essaie un dessin plus simple.",
-      };
-      if (error.message === "UNAUTHENTICATED") setNeedsSignIn(true);
       if (error.message === "ALREADY_PUBLISHED") {
         navigate("/gallery");
         return;
       }
-      setStatus(messages[error.message] ?? "L'envoi du dessin a échoué. Vérifie ta connexion puis réessaie.");
+      showError(error.message, "L'envoi du dessin a échoué. Vérifie ta connexion puis réessaie.");
     } finally {
       setIsPublishing(false);
     }
   };
 
+  const heading = boardId ? "À toi de dessiner !" : challengeDay ? "Défi du jour" : null;
+
   return (
     <main className="drawing-page">
       <div className="drawing-page-content">
-        {boardId && <h1 className="multiplayer-drawing-title lg:-order-2">À toi de dessiner !</h1>}
+        {heading && (
+          <header className="text-center lg:-order-2">
+            <h1 className="multiplayer-drawing-title">{heading}</h1>
+            {theme && (
+              <p className="m-0 font-['Caveat'] text-3xl text-gray-600">
+                {boardId ? "Thème : " : ""}
+                <strong className="text-gray-800">{theme}</strong>
+              </p>
+            )}
+          </header>
+        )}
         <DrawingCanvas ref={canvasRef} players={[{ id: 1, name: "me" }]} myId={1} />
         {/* On a computer the canvas is taller than the screen: the form goes
             above it, so the publish button shows without scrolling */}
@@ -78,13 +175,16 @@ export default function DrawingPage() {
               placeholder="Mon dessin"
             />
             <button type="submit" disabled={isPublishing}>
-              {isPublishing ? (boardId ? "Envoi..." : "Publication...") : (boardId ? "Terminer le dessin" : "Publier")}
+              {isPublishing
+                ? (boardId ? "Envoi..." : "Publication...")
+                : (boardId ? "Terminer le dessin" : challengeDay ? "Participer" : "Publier")}
             </button>
           </div>
           {status && (
             <p role="status">
               {status}
               {alreadySubmitted && <> <Link to={`/results/${boardId}`}>Voir les résultats.</Link></>}
+              {challengeDay && <> <Link to="/challenge">Voir le défi du jour.</Link></>}
               {/* A new tab: the drawing stays on this one, ready to publish once signed in */}
               {needsSignIn && <> <Link to="/signin" target="_blank" rel="noopener">Se connecter</Link></>}
             </p>

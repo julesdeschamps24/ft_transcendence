@@ -9,6 +9,9 @@ function playerName(player) {
   return player.displayUsername ?? player.username;
 }
 
+// Same as the server: with two, each one votes for the other, always a tie
+const MIN_PLAYERS = 3;
+
 export default function LobbyPage() {
   const { boardId } = useParams();
   const navigate = useNavigate();
@@ -110,7 +113,7 @@ export default function LobbyPage() {
     try {
       const result = await socket.timeout(5000).emitWithAck("game:start");
       const messages = {
-        NOT_ENOUGH_PLAYERS: "Il faut au moins 2 joueurs connectés pour commencer.",
+        NOT_ENOUGH_PLAYERS: `Il faut au moins ${MIN_PLAYERS} joueurs connectés pour commencer.`,
         NOT_OWNER: "Seul le créateur du salon peut lancer la partie.",
         GAME_ALREADY_STARTED: "Cette partie a déjà commencé.",
       };
@@ -185,11 +188,16 @@ export default function LobbyPage() {
               ))}
             </div>
             <p className="lobby-waiting">
-              {onlineCount < 2 ? "En attente d'au moins un autre joueur..." : "Le salon est prêt ! Le créateur peut lancer la partie."}
+              {onlineCount < MIN_PLAYERS
+                ? `En attente de joueurs : il en faut au moins ${MIN_PLAYERS} pour commencer.`
+                : board.code
+                  ? "Le salon est prêt ! Tu peux lancer la partie."
+                  : "Le salon est prêt ! Le créateur va lancer la partie."}
             </p>
             <section className="mx-auto mt-4 max-w-xl rounded-xl border border-gray-200 bg-gray-50 px-5 py-4 text-left text-lg text-gray-600">
               <h2 className="m-0 mb-2 text-2xl font-bold text-gray-700">Les règles</h2>
               <ol className="m-0 list-decimal space-y-1 pl-5">
+                <li>Il faut au moins {MIN_PLAYERS} joueurs. Au lancement, un thème est tiré au sort : tout le monde dessine le même.</li>
                 <li>Chacun dessine de son côté, puis envoie son dessin.</li>
                 <li>Quand tout le monde a envoyé, chaque joueur vote pour son dessin préféré, sauf le sien. Un vote est définitif.</li>
                 <li>Le dessin qui a le plus de voix gagne. Égalité possible.</li>
@@ -217,7 +225,7 @@ export default function LobbyPage() {
               <button
                 className="lobby-start"
                 type="button"
-                disabled={onlineCount < 2 || isStarting}
+                disabled={onlineCount < MIN_PLAYERS || isStarting}
                 onClick={startGame}
               >
                 {isStarting ? "Démarrage..." : "Lancer la partie"}
