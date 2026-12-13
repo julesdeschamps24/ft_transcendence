@@ -171,7 +171,7 @@ export default function ProfilePage() {
       </section>
 
       <section className={card}>
-        <h2 className="m-0 mb-4 font-hand text-3xl text-gray-700">Ses dessins</h2>
+        <h2 className="m-0 mb-4 font-hand text-3xl text-gray-700">{isMe ? "Tes dessins" : "Ses dessins"}</h2>
         {drawings.length === 0 ? (
           <p className="m-0 text-gray-400">Aucun dessin publié pour l'instant.</p>
         ) : (
@@ -194,7 +194,7 @@ export default function ProfilePage() {
               to={`/gallery?author=${encodeURIComponent(user.username)}`}
               className="mt-4 inline-block font-semibold text-blue-600 hover:underline"
             >
-              Voir tous ses dessins
+              {isMe ? "Voir tous tes dessins" : "Voir tous ses dessins"}
             </Link>
           </>
         )}

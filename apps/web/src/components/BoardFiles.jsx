@@ -44,7 +44,7 @@ export default function BoardFiles({ boardId, ownerId, me }) {
 
   return (
     <section className="board-files" aria-labelledby="board-files-title">
-      <h2 id="board-files-title">Fichiers du tableau</h2>
+      <h2 id="board-files-title">Fichiers du salon</h2>
       <AttachForm
         boardId={boardId}
         onAttached={(file) => setFiles((current) => [file, ...current])}

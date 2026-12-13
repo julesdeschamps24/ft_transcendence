@@ -177,7 +177,7 @@ function AddFriendForm({ onAdded }) {
       const { friend } = await apiRequest(`/api/friends/${encodeURIComponent(wanted)}`, { method: "POST" });
       onAdded(friend);
       setUsername("");
-      setStatus({ type: "success", text: `${friend.displayUsername ?? friend.username} est maintenant ton ami.` });
+      setStatus({ type: "success", text: `${friend.displayUsername ?? friend.username} fait maintenant partie de tes amis.` });
     } catch (err) {
       setStatus({ type: "error", text: ADD_ERRORS[err.message] ?? "Ajout impossible, réessaie." });
     } finally {

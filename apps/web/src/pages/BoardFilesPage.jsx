@@ -53,7 +53,7 @@ export default function BoardFilesPage() {
       {state.status === "signedOut" && (
         <p className="board-files-page-message">
           <Link to="/signin">Connecte-toi</Link> pour voir les fichiers de ce
-          tableau.
+          salon.
         </p>
       )}
       {state.status === "error" && (
@@ -63,7 +63,7 @@ export default function BoardFilesPage() {
       )}
       {state.status === "ready" && (
         <>
-          <p className="board-files-page-kicker">Tableau</p>
+          <p className="board-files-page-kicker">Salon</p>
           <h1>{state.board.title}</h1>
           <BoardFiles
             boardId={state.board.id}

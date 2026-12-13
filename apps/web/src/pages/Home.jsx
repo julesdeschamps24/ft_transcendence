@@ -115,7 +115,7 @@ function Home() {
 			{/* On a phone the buttons come first: the three cards would push them below the screen */}
 			<section className="top-players max-[720px]:flex max-[720px]:flex-col" aria-labelledby="top-players-title">
 				<p className="section-kicker">Classement</p>
-				<h1 id="top-players-title">Top 3 du défi du jour</h1>
+				<h1 id="top-players-title">Top 3 des joueurs</h1>
 
 				{topPlayers === null && (
 					<p className="top-players-note">
