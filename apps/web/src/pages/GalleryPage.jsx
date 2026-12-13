@@ -301,8 +301,8 @@ function PublishForm({ onPublished }) {
   );
 }
 
-// One drawing. Everyone votes for it; its author deletes it in two clicks,
-// so a slip does nothing.
+// One drawing. Everyone but its author votes for it, as in a game; its
+// author deletes it in two clicks, so a slip does nothing.
 function DrawingCard({ drawing, mine, onDeleted, onAuthor }) {
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState("");
@@ -311,6 +311,7 @@ function DrawingCard({ drawing, mine, onDeleted, onAuthor }) {
     hasVoted: drawing.hasVoted,
   });
   const [voting, setVoting] = useState(false);
+  const voteCount = `${votes.voteCount} vote${votes.voteCount > 1 ? "s" : ""}`;
 
   // The API answers with the new count: { voteCount, hasVoted }
   async function toggleVote() {
@@ -370,12 +371,17 @@ function DrawingCard({ drawing, mine, onDeleted, onAuthor }) {
         · {formatDate(drawing.createdAt)}
       </p>
       <button
-        className={`gallery-card-vote${votes.hasVoted ? " is-voted" : ""}`}
+        className={`gallery-card-vote${votes.hasVoted ? " is-voted" : ""} disabled:cursor-default disabled:opacity-60`}
         type="button"
         onClick={toggleVote}
-        disabled={voting}
-        aria-pressed={votes.hasVoted}
-        aria-label={`${votes.hasVoted ? "Retirer mon vote" : "Voter"}, ${votes.voteCount} votes`}
+        disabled={voting || mine}
+        title={mine ? "Tu ne peux pas voter pour ton dessin" : undefined}
+        aria-pressed={mine ? undefined : votes.hasVoted}
+        aria-label={
+          mine
+            ? voteCount
+            : `${votes.hasVoted ? "Retirer mon vote" : "Voter"}, ${voteCount}`
+        }
       >
         <img src={thumbIcon} alt="" />
         <span>{votes.voteCount}</span>

@@ -437,9 +437,16 @@ drawingsRouter.get("/:id", async (req, res) => {
 });
 
 drawingsRouter.post("/:id/vote", async (req, res) => {
-  const drawing = await findDrawing(req.params.id, { where: { published: true }, select: { id: true } });
+  const drawing = await findDrawing(req.params.id, {
+    where: { published: true },
+    select: { id: true, authorId: true },
+  });
   if (!drawing) {
     return res.status(404).json({ error: "DRAWING_NOT_FOUND" });
+  }
+  // Same rule as a game: no vote for your own drawing
+  if (drawing.authorId === req.user.id) {
+    return res.status(400).json({ error: "CANNOT_VOTE_FOR_SELF" });
   }
   try {
     await prisma.drawingVote.upsert({
