@@ -3,7 +3,7 @@ import express from "express";
 import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
 import { Prisma } from "../generated/prisma/client.ts";
-import { awardBadgesAfter } from "./badges.js";
+import { awardBadges, awardBadgesAfter } from "./badges.js";
 import { publicUser } from "./boards.js";
 import { prisma } from "./db.js";
 import {
@@ -338,7 +338,20 @@ drawingsRouter.post("/rounds/:boardId/publish", async (req, res) => {
     where: { boardId: board.id, gameSubmission: true, published: false, authorId: { in: board.participants } },
     data: { published: true },
   });
-  res.json({ publishedCount: result.count });
+  // The drawings now count in the gallery: badges for every player, not
+  // only the one who published. A failure takes nothing from the round.
+  const awarded = await Promise.all(
+    board.participants.map((userId) =>
+      awardBadges(userId).catch((err) => {
+        req.log.error({ err, userId }, "Giving badges failed");
+        return [];
+      }),
+    ),
+  );
+  res.json({
+    publishedCount: result.count,
+    newBadges: awarded[board.participants.indexOf(req.user.id)],
+  });
 });
 
 // The orders the gallery can be listed in. The id breaks ties (same

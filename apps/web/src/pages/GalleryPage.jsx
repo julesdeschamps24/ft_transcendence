@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import GallerySearch from "../components/GallerySearch.jsx";
 import RewardToast from "../components/gamification/RewardToast.jsx";
 import FilePicker from "../components/upload/FilePicker.jsx";
@@ -39,11 +39,25 @@ export default function GalleryPage() {
   const [loadingMore, setLoadingMore] = useState(false);
   // Bumped to load the first page again, after publishing
   const [reloadKey, setReloadKey] = useState(0);
-  // The badges a publication has just unlocked, shown in a notification
-  const [reward, setReward] = useState(null);
+  // The badges a publication has just unlocked, shown in a notification.
+  // A drawing published from the drawing page or the results of a game
+  // comes with its own.
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [reward, setReward] = useState(() => location.state?.reward ?? null);
   // The search the shown drawings belong to: a "Voir plus" answering after
   // a new search must not add its drawings to the new results
   const shownSearch = useRef(searchKey);
+
+  // Shown once: a reload of the page does not show the reward again
+  useEffect(() => {
+    if (location.state?.reward) {
+      navigate(`${location.pathname}${location.search}`, {
+        replace: true,
+        state: null,
+      });
+    }
+  }, [location, navigate]);
 
   useEffect(() => {
     // The page may be left before the answer arrives

@@ -132,7 +132,7 @@ export default function DrawingPage() {
       if (challengeDay) {
         await enterChallenge(published);
       } else {
-        navigate("/gallery");
+        navigate("/gallery", { state: { reward: rewardFrom({ badges: published.newBadges }) } });
       }
     } catch (error) {
       if (error.message === "ALREADY_PUBLISHED") {
