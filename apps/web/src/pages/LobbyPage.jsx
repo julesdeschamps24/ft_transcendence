@@ -76,8 +76,8 @@ export default function LobbyPage() {
       socket.off("game:started", handleStarted);
       socket.off("connect", handleConnect);
       socket.off("connect_error", handleConnectError);
+      // Leaves the board's room only: the socket stays open (Nav owns it)
       socket.emit("board:leave");
-      socket.disconnect();
     };
   }, [boardId, joinRealtimeBoard, navigate]);
 
