@@ -4,6 +4,7 @@ import { awardBadgesAfter } from "./badges.js";
 import { publicUser } from "./boards.js";
 import { dayEnd, dayOf, fromDate, toDate } from "./day.js";
 import { prisma } from "./db.js";
+import { THEMES } from "./themes.js";
 import { drawingJson } from "./drawings.js";
 import { currentStreak, entryDays, entryPoints } from "./scores.js";
 import { validateBody } from "./validate.js";
@@ -13,53 +14,9 @@ import { validateBody } from "./validate.js";
 // drawing they published in the gallery that same day.
 export const challengesRouter = express.Router();
 
-// One theme per day, in this order, then from the start again. Adding
-// themes is safe: a day that has already come keeps its theme, stored in
-// DailyChallenge.
-const THEMES = [
-  "Un chat qui dort",
-  "Ta ville la nuit",
-  "Un robot qui jardine",
-  "Le petit-déjeuner idéal",
-  "Un monstre gentil",
-  "La mer en tempête",
-  "Une maison dans un arbre",
-  "Un dragon qui a peur",
-  "La forêt en automne",
-  "Un vaisseau spatial",
-  "Un château de sable",
-  "Une plante bizarre",
-  "Le métro à l'heure de pointe",
-  "Un fantôme en vacances",
-  "Une tasse de café",
-  "Un poisson volant",
-  "La montagne sous la neige",
-  "Un chien qui fait du skate",
-  "Ton dessert préféré",
-  "Une carte au trésor",
-  "Un phare dans le brouillard",
-  "Une ville sous l'eau",
-  "Un hibou savant",
-  "Le marché du dimanche",
-  "Une fusée en carton",
-  "Un concert dans la rue",
-  "Une baleine dans le ciel",
-  "Un jardin japonais",
-  "Un vieux vélo",
-  "La pluie sur la fenêtre",
-  "Un ours qui fait la cuisine",
-  "Une île déserte",
-  "Une chaussure qui parle",
-  "Le soleil qui se couche",
-  "Un pingouin à la plage",
-  "Une bibliothèque magique",
-  "Un mouton dans l'espace",
-  "Une cabane sous la pluie",
-  "Un renard dans la neige",
-  "Ton autoportrait en animal",
-];
-
-// The day that gets the first theme
+// One theme per day, in the order of THEMES, then from the start again.
+// Adding themes is safe: a day that has already come keeps its theme,
+// stored in DailyChallenge. FIRST_DAY gets the first theme.
 const FIRST_DAY = "2026-01-01";
 const DAY_MS = 24 * 60 * 60 * 1000;
 

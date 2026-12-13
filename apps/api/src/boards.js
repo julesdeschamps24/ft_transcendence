@@ -3,7 +3,7 @@ import express from "express";
 import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
 import { prisma } from "./db.js";
-import { closeBoard, removeFromBoard } from "./realtime.js";
+import { closeBoard, MIN_PLAYERS, removeFromBoard } from "./realtime.js";
 import { deleteFile } from "./storage.js";
 import { validateBody } from "./validate.js";
 
@@ -94,7 +94,7 @@ boardsRouter.get("/", async (req, res) => {
 
 const createBody = z.object({
   title: z.string().trim().min(1).max(100),
-  maxPlayers: z.number().int().min(2).max(8).default(8),
+  maxPlayers: z.number().int().min(MIN_PLAYERS).max(8).default(8),
   password: z.string().max(40).optional().default(""),
 });
 

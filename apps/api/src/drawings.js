@@ -208,7 +208,7 @@ drawingsRouter.get("/rounds/:boardId/submissions", async (req, res) => {
       id: req.params.boardId,
       members: { some: { userId: req.user.id } },
     },
-    select: { id: true, startedAt: true, participants: true },
+    select: { id: true, startedAt: true, participants: true, theme: true },
   });
   if (!board) return res.status(404).json({ error: "BOARD_NOT_FOUND" });
   if (!board.startedAt) return res.status(409).json({ error: "GAME_NOT_STARTED" });
@@ -245,6 +245,8 @@ drawingsRouter.get("/rounds/:boardId/submissions", async (req, res) => {
   }
   res.json({
     participants: board.participants,
+    theme: board.theme,
+    mySubmission: submissions.some((submission) => submission.authorId === req.user.id),
     // Here voteCount counts the round votes, not the gallery ones
     submissions: submissions.map((submission) => ({
       ...drawingJson(submission, req.user.id),

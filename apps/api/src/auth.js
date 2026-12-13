@@ -16,8 +16,8 @@ export const auth = betterAuth({
   baseURL: env.BETTER_AUTH_URL,
   database: prismaAdapter(prisma, { provider: "postgresql" }),
   // Password of 8 to 128 characters, hashed with scrypt.
-  // Account creation does not open a session; the user signs in separately.
-  emailAndPassword: { enabled: true, autoSignIn: false },
+  // Account creation signs the user in right away.
+  emailAndPassword: { enabled: true, autoSignIn: true },
   // Sign-in with GitHub, when .env has its keys. GitHub sends the browser
   // back to <BETTER_AUTH_URL>/api/auth/callback/github: the callback URL of
   // the GitHub OAuth App. A GitHub account whose email already belongs to a

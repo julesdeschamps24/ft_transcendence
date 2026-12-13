@@ -5,44 +5,45 @@ export default function PrivacyPage() {
     <section className="privacy-page">
       <article className="privacy-card">
         <div className="privacy-content">
-          <h1>Privacy Policy</h1>
+          <h1>Politique de confidentialité</h1>
           <p>
-            This policy explains how FT Transcendence handles information when
-            you use the application.
+            Cette politique explique comment ft_transcendence traite tes
+            informations quand tu utilises l'application.
           </p>
-          <h2>1. Information we use</h2>
+          <h2>1. Les informations utilisées</h2>
           <p>
-            We use the information needed to provide the service, such as your
-            account details, game activity, and content shared through the
-            application.
+            Nous utilisons les informations nécessaires au service : les données
+            de ton compte, ton activité de jeu et les contenus que tu partages
+            dans l'application.
           </p>
-          <h2>2. How information is used</h2>
+          <h2>2. À quoi elles servent</h2>
           <p>
-            Information is used to operate the application, keep accounts
-            secure, provide multiplayer features, and improve the user
-            experience.
+            Elles servent à faire fonctionner l'application, à protéger les
+            comptes, à proposer les fonctions multijoueur et à améliorer
+            l'expérience.
           </p>
-          <h2>3. Shared drawings and messages</h2>
+          <h2>3. Dessins et messages partagés</h2>
           <p>
-            Drawings and messages shared with other users may be visible to
-            them. Do not publish personal information that you do not want to
-            share.
+            Les dessins et les messages que tu partages peuvent être vus par les
+            autres utilisateurs. Ne publie pas d'informations personnelles que
+            tu ne veux pas partager.
           </p>
-          <h2>4. Data protection</h2>
+          <h2>4. Protection des données</h2>
           <p>
-            We take reasonable measures to protect account information and
-            restrict access to it. No online service can guarantee absolute
-            security.
+            Nous prenons des mesures raisonnables pour protéger les informations
+            des comptes et en limiter l'accès. Aucun service en ligne ne peut
+            garantir une sécurité absolue.
           </p>
-          <h2>5. Your choices</h2>
+          <h2>5. Tes choix</h2>
           <p>
-            You may contact the service administrators about your account
-            information or request assistance with privacy-related questions.
+            Tu peux contacter les administrateurs du service au sujet des
+            informations de ton compte, ou pour toute question sur la
+            confidentialité.
           </p>
-          <h2>6. Policy updates</h2>
+          <h2>6. Mises à jour</h2>
           <p>
-            This policy may be updated when the application changes. The latest
-            version will remain available on this page.
+            Cette politique peut changer quand l'application évolue. La dernière
+            version reste disponible sur cette page.
           </p>
         </div>
       </article>

@@ -112,9 +112,10 @@ function Home() {
 
 	return (
 		<main className="home">
-			<section className="top-players" aria-labelledby="top-players-title">
+			{/* On a phone the buttons come first: the three cards would push them below the screen */}
+			<section className="top-players max-[720px]:flex max-[720px]:flex-col" aria-labelledby="top-players-title">
 				<p className="section-kicker">Classement</p>
-				<h1 id="top-players-title">Top 3 des joueurs</h1>
+				<h1 id="top-players-title">Top 3 du défi du jour</h1>
 
 				{topPlayers === null && (
 					<p className="top-players-note">
@@ -156,7 +157,7 @@ function Home() {
 					</>
 				)}
 
-				<div className="home-actions">
+				<div className="home-actions max-[720px]:order-first max-[720px]:mt-0 max-[720px]:mb-10">
 					<button className="play-button drawings-button" type="button" onClick={() => navigate('/gallery')}>
 						<span aria-hidden="true">&#128444;</span>
 						Galerie
@@ -193,7 +194,7 @@ function Home() {
 								<button type="button" onClick={() => { setMode('multi'); setLobbyAction('create'); setLobbyError(''); }}>
 									<span aria-hidden="true">●●●</span>
 									<strong>Multi</strong>
-									<small>Crée un lobby avec tes amis</small>
+									<small>Crée un salon avec tes amis</small>
 								</button>
 							</div>
 						) : (
@@ -252,13 +253,13 @@ function Home() {
 								</form>
 							) : (
 							<form className="lobby-form" onSubmit={createLobby}>
-								<label htmlFor="room-name">Nom de la room</label>
+								<label htmlFor="room-name">Nom du salon</label>
 								<input
 									id="room-name"
 									value={lobby.roomName}
 									onChange={(event) => setLobby((current) => ({ ...current, roomName: event.target.value }))}
 									maxLength={40}
-									placeholder="Room des champions"
+									placeholder="Le salon des champions"
 									required
 									autoFocus
 								/>
@@ -271,19 +272,20 @@ function Home() {
 									maxLength={40}
 									placeholder="Mot de passe"
 								/>
-								<label htmlFor="player-count">Nombre de joueurs</label>
+								<label htmlFor="player-count">Nombre de joueurs maximum</label>
 								<select
 									id="player-count"
 									value={lobby.playerCount}
 									onChange={(event) => setLobby((current) => ({ ...current, playerCount: Number(event.target.value) }))}
 								>
-									{[2, 3, 4, 5, 6, 7, 8].map((count) => (
+									{/* 3 at least: the server refuses to start a game with fewer */}
+									{[3, 4, 5, 6, 7, 8].map((count) => (
 										<option key={count} value={count}>{count} joueurs</option>
 									))}
 								</select>
 								<div className="lobby-actions">
 									<button type="button" className="lobby-back" onClick={() => setMode('')}>Retour</button>
-									<button type="submit">Créer le lobby</button>
+									<button type="submit">Créer le salon</button>
 								</div>
 							</form>
 							)}

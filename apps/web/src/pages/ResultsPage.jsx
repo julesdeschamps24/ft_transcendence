@@ -17,6 +17,7 @@ export default function ResultsPage() {
   const [winners, setWinners] = useState([]);
   const [votingId, setVotingId] = useState(null);
   const [sessionError, setSessionError] = useState("");
+  const [theme, setTheme] = useState("");
 
   // My id, to hide the vote button under my own drawing
   useEffect(() => {
@@ -36,6 +37,7 @@ export default function ResultsPage() {
       setParticipantCount(result.participants.length);
       setMyVote(result.myVote ?? null);
       setWinners(result.winners ?? []);
+      setTheme(result.theme ?? "");
       setError("");
     } catch (requestError) {
       const messages = {
@@ -110,6 +112,11 @@ export default function ResultsPage() {
       <section className="results-content">
         <p className="results-kicker">Fin de la partie</p>
         <h1>Les dessins des joueurs</h1>
+        {theme && (
+          <p className="m-0 mb-2 font-['Caveat'] text-3xl text-gray-600">
+            Thème : <strong className="text-gray-800">{theme}</strong>
+          </p>
+        )}
         {myId === null ? (
           <p className="results-progress">
             <Link to="/signin" className="font-bold text-blue-600 underline">

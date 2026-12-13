@@ -52,7 +52,7 @@ export default function BoardFilesPage() {
     <main className="board-files-page">
       {state.status === "signedOut" && (
         <p className="board-files-page-message">
-          <Link to="/signin">Connectez-vous</Link> pour voir les fichiers de ce
+          <Link to="/signin">Connecte-toi</Link> pour voir les fichiers de ce
           tableau.
         </p>
       )}

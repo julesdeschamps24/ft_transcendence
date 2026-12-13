@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import ProgressPanel from "../components/gamification/ProgressPanel.jsx";
 import RewardToast from "../components/gamification/RewardToast.jsx";
 import FilePicker from "../components/upload/FilePicker.jsx";
@@ -38,7 +38,10 @@ export default function ChallengePage() {
   const [loadError, setLoadError] = useState("");
   // Bumped to load everything again: after entering, or at midnight
   const [reloadKey, setReloadKey] = useState(0);
-  const [reward, setReward] = useState(null);
+  // A drawing entered from the drawing page comes back with its reward
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [reward, setReward] = useState(() => location.state?.reward ?? null);
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -93,6 +96,13 @@ export default function ChallengePage() {
     };
   }, [signedIn, reloadKey]);
 
+  // Shown once: a reload of the page does not show the reward again
+  useEffect(() => {
+    if (location.state?.reward) {
+      navigate(location.pathname, { replace: true, state: null });
+    }
+  }, [location, navigate]);
+
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), TICK_MS);
     return () => clearInterval(timer);
@@ -113,7 +123,7 @@ export default function ChallengePage() {
           </p>
         ) : (
           <p className="challenge-empty">
-            <Link to="/signin">Connectez-vous</Link> pour découvrir le thème du
+            <Link to="/signin">Connecte-toi</Link> pour découvrir le thème du
             jour et participer.
           </p>
         )}
@@ -171,7 +181,7 @@ export default function ChallengePage() {
         </p>
         {entries.length === 0 ? (
           <p className="challenge-empty">
-            Personne n'a encore participé. À vous de commencer !
+            Personne n'a encore participé. À toi de commencer !
           </p>
         ) : (
           <ul className="challenge-grid">
@@ -224,11 +234,11 @@ function EntryForm({ day, points, streak, onEntered }) {
     event.preventDefault();
     const trimmed = title.trim();
     if (!trimmed) {
-      setError("Donnez un titre à votre dessin.");
+      setError("Donne un titre à ton dessin.");
       return;
     }
     if (!file) {
-      setError("Choisissez une image.");
+      setError("Choisis une image.");
       return;
     }
     const form = new FormData();
@@ -249,7 +259,7 @@ function EntryForm({ day, points, streak, onEntered }) {
       if (entered.status !== 201) {
         // The first step went through: the drawing is in the gallery
         setError(
-          `${errorMessage(entered)} Votre dessin est quand même publié dans la galerie.`,
+          `${errorMessage(entered)} Ton dessin est quand même publié dans la galerie.`,
         );
         return;
       }
@@ -273,11 +283,18 @@ function EntryForm({ day, points, streak, onEntered }) {
     <form className="challenge-card" onSubmit={handleSubmit} noValidate>
       <h2>Participer</h2>
       <p className="challenge-hint">
-        Votre participation rapportera {points} points
+        Ta participation rapportera {points} points
         {streak > 0
           ? ` : série de ${formatDays(streak)} en cours, à prolonger aujourd'hui.`
           : "."}
       </p>
+      <Link
+        to={`/draw?defi=${day}`}
+        className="mb-4 block rounded-xl bg-blue-600 p-3 text-center text-2xl font-bold text-white no-underline shadow-[4px_5px_0_#bfdbfe] hover:bg-blue-700"
+      >
+        Dessiner ma participation
+      </Link>
+      <p className="challenge-hint">Ou envoie une image déjà prête :</p>
       <label htmlFor="entry-title">Titre</label>
       <input
         id="entry-title"
@@ -303,7 +320,7 @@ function EntryForm({ day, points, streak, onEntered }) {
         </p>
       )}
       <button type="submit" disabled={sending}>
-        {sending ? "Envoi..." : "Participer"}
+        {sending ? "Envoi..." : "Participer avec cette image"}
       </button>
     </form>
   );
@@ -314,11 +331,11 @@ function MyEntry({ entry, streak }) {
     <section className="challenge-card challenge-done">
       <img src={entry.drawing.imageUrl} alt={entry.drawing.title} />
       <div>
-        <h2>Vous participez !</h2>
+        <h2>Tu participes !</h2>
         <p>
-          « {entry.drawing.title} » vous a rapporté {entry.points} points.
+          « {entry.drawing.title} » t'a rapporté {entry.points} points.
         </p>
-        <p>Série : {formatDays(streak)}. Revenez demain pour la prolonger.</p>
+        <p>Série : {formatDays(streak)}. Reviens demain pour la prolonger.</p>
       </div>
     </section>
   );

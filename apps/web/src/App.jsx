@@ -1,4 +1,5 @@
-import { Navigate, Route, Routes } from "react-router";
+import { useEffect } from "react";
+import { Navigate, Route, Routes, useLocation } from "react-router";
 import Home from "./pages/Home.jsx";
 import GalleryPage from "./pages/GalleryPage.jsx";
 import BoardFilesPage from "./pages/BoardFilesPage.jsx";
@@ -21,9 +22,19 @@ import SettingsPage from "./pages/SettingsPage.jsx";
 import FriendsPage from "./pages/FriendsPage.jsx";
 import MessagesPage from "./pages/MessagesPage.jsx";
 
+// A new page opens at its top, not where the last one was scrolled to
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+  return null;
+}
+
 export default function App() {
   return (
     <div className="App">
+      <ScrollToTop />
       <Nav />
       <main>
         <Routes>

@@ -81,12 +81,16 @@ export default function SettingsPage() {
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-8">
-      <h1 className="m-0 font-hand text-5xl text-gray-300">Paramètres</h1>
+      {/* Same title as the other pages: the section, then what it holds */}
+      <header className="text-center">
+        <p className="m-0 font-hand text-[28px] text-gray-400">Paramètres</p>
+        <h1 className="m-0 font-hand text-[clamp(36px,6vw,56px)] text-gray-600">Ton compte</h1>
+      </header>
       <ProfileForm user={user} form={form} setForm={setForm} />
       <AvatarForm user={user} />
       {/* TwoFactorSettings (Jules) is a card of its own: only a title here */}
       <section className="flex flex-col gap-3" aria-labelledby="security-title">
-        <h2 id="security-title" className="m-0 font-hand text-4xl text-gray-300">Sécurité</h2>
+        <h2 id="security-title" className="m-0 font-hand text-4xl text-gray-600">Sécurité</h2>
         <TwoFactorSettings />
       </section>
     </div>

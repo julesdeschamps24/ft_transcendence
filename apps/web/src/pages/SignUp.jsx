@@ -50,8 +50,9 @@ export default function SignUp() {
           password: form.get("password"),
         }),
       });
+      // Signed in by the sign-up itself: straight to the site
       window.dispatchEvent(new Event("auth-changed"));
-      navigate("/signin");
+      navigate("/");
     } catch (requestErrorValue) {
       if (requestErrorValue.status === 429) {
         setRequestError("Trop de tentatives d'inscription. Patiente quelques instants puis réessaie.");
@@ -103,7 +104,7 @@ export default function SignUp() {
           </p>
         )}
 
-        <label htmlFor="signup-email">Mail</label>
+        <label htmlFor="signup-email">E-mail</label>
         <input id="signup-email" name="email" type="email" autoComplete="email" required />
 
         <label htmlFor="signup-password">Mot de passe</label>

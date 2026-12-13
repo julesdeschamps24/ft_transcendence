@@ -82,7 +82,9 @@ export default function ProfilePage() {
   }
 
   const { profile, drawings } = loaded;
-  const { user, stats, isOnline, isFriend, isMe } = profile;
+  const { user, stats, isFriend, isMe } = profile;
+  // On my own page I am online, even before my socket has connected
+  const isOnline = profile.isOnline || isMe;
   const name = user.displayUsername ?? user.username;
   const memberSince = new Date(user.createdAt).toLocaleDateString("fr-FR", {
     day: "numeric",
