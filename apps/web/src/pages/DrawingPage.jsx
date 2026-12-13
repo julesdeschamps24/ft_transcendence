@@ -12,6 +12,7 @@ export default function DrawingPage() {
   const [status, setStatus] = useState("");
   const [isPublishing, setIsPublishing] = useState(false);
   const [alreadySubmitted, setAlreadySubmitted] = useState(false);
+  const [needsSignIn, setNeedsSignIn] = useState(false);
 
   const publishDrawing = async (event) => {
     event.preventDefault();
@@ -22,6 +23,7 @@ export default function DrawingPage() {
     setIsPublishing(true);
     setStatus("");
     setAlreadySubmitted(false);
+    setNeedsSignIn(false);
     try {
       const image = await canvasRef.current.exportImage();
       if (!image) throw new Error("IMAGE_EXPORT_FAILED");
@@ -47,6 +49,7 @@ export default function DrawingPage() {
         BOARD_NOT_FOUND: "Ce salon n'existe plus.",
         FILE_TOO_LARGE: "L'image est trop volumineuse. Essaie un dessin plus simple.",
       };
+      if (error.message === "UNAUTHENTICATED") setNeedsSignIn(true);
       if (error.message === "ALREADY_PUBLISHED") {
         navigate("/gallery");
         return;
@@ -80,6 +83,8 @@ export default function DrawingPage() {
             <p role="status">
               {status}
               {alreadySubmitted && <> <Link to={`/results/${boardId}`}>Voir les résultats.</Link></>}
+              {/* A new tab: the drawing stays on this one, ready to publish once signed in */}
+              {needsSignIn && <> <Link to="/signin" target="_blank" rel="noopener">Se connecter</Link></>}
             </p>
           )}
         </form>
