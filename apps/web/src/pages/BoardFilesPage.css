@@ -1,0 +1,40 @@
+@import url("https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&display=swap");
+
+.board-files-page {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 56px 40px 96px;
+  box-sizing: border-box;
+  color: #6b7280;
+  font-family: "Caveat", cursive;
+}
+
+.board-files-page-kicker {
+  margin: 0;
+  color: #9ca3af;
+  font-size: 28px;
+  text-align: center;
+}
+
+.board-files-page h1 {
+  margin: 0 0 32px;
+  color: #4b5563;
+  font-size: clamp(36px, 6vw, 56px);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.board-files-page-message {
+  font-size: 26px;
+  text-align: center;
+}
+
+.board-files-page-message a {
+  color: #2563eb;
+}
+
+@media (max-width: 600px) {
+  .board-files-page {
+    padding: 40px 16px 72px;
+  }
+}

@@ -4,6 +4,7 @@ import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
 import { prisma } from "./db.js";
 import { closeBoard, removeFromBoard } from "./realtime.js";
+import { deleteFile } from "./storage.js";
 import { validateBody } from "./validate.js";
 
 // Drawing boards. Mounted behind requireAuth: req.user is always set.
@@ -252,7 +253,7 @@ boardsRouter.delete("/:id/members/:userId", async (req, res) => {
   res.status(204).end();
 });
 
-// Only the owner deletes a board. Its members go with it.
+// Only the owner deletes a board. Its members and files go with it.
 boardsRouter.delete("/:id", async (req, res) => {
   const board = await findMemberBoard(req.params.id, req.user.id);
   if (!board) {
@@ -261,7 +262,18 @@ boardsRouter.delete("/:id", async (req, res) => {
   if (board.ownerId !== req.user.id) {
     return res.status(403).json({ error: "NOT_OWNER" });
   }
+  // The database removes the file rows with the board (onDelete:
+  // Cascade), the files on disk are removed here
+  const files = await prisma.boardFile.findMany({
+    where: { boardId: board.id },
+    select: { id: true },
+  });
   await prisma.board.delete({ where: { id: board.id } });
   await closeBoard(board.id);
+  for (const { id } of files) {
+    await deleteFile(id).catch((err) => {
+      req.log.error({ err, fileId: id }, "Removing a board file failed");
+    });
+  }
   res.status(204).end();
 });

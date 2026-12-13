@@ -3,6 +3,7 @@ import { toNodeHandler } from "better-auth/node";
 import express from "express";
 import { pinoHttp } from "pino-http";
 import { auth } from "./auth.js";
+import { boardFilesRouter } from "./boardFiles.js";
 import { boardsRouter } from "./boards.js";
 import { prisma } from "./db.js";
 import { drawingsRouter } from "./drawings.js";
@@ -58,7 +59,8 @@ app.get("/api/me", requireAuth, (req, res) => {
   res.json({ user: req.user });
 });
 
-// Drawing boards, for signed-in users only
+// Drawing boards and their files, for signed-in users only
+app.use("/api/boards/:id/files", requireAuth, boardFilesRouter);
 app.use("/api/boards", requireAuth, boardsRouter);
 
 // The gallery, for signed-in users only

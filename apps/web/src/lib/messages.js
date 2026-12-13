@@ -1,0 +1,50 @@
+// What to tell the user for each error code of the API, in French.
+// The API's own messages are in English and meant for developers.
+const MESSAGES = {
+  VALIDATION_ERROR: "Vérifiez les champs du formulaire.",
+  UNAUTHENTICATED: "Connectez-vous pour continuer.",
+  FILE_TOO_LARGE: "Ce fichier est trop lourd.",
+  UNSUPPORTED_FILE_TYPE: "Ce type de fichier n'est pas accepté.",
+  TOO_MANY_UPLOADS: "Trop d'envois pour cette heure, réessayez plus tard.",
+  NOT_AUTHOR: "Seul l'auteur peut supprimer ce dessin.",
+  NOT_ALLOWED: "Vous ne pouvez pas supprimer ce fichier.",
+  BOARD_NOT_FOUND: "Ce tableau n'existe pas, ou vous n'en êtes pas membre.",
+  DRAWING_NOT_FOUND: "Ce dessin n'existe plus.",
+  FILE_NOT_FOUND: "Ce fichier n'existe plus.",
+};
+
+// The message for an API answer. A 413 can come from Nginx itself, without
+// a JSON body.
+export function errorMessage({ status, body }) {
+  if (body?.error && MESSAGES[body.error]) {
+    return MESSAGES[body.error];
+  }
+  if (status === 413) {
+    return MESSAGES.FILE_TOO_LARGE;
+  }
+  return "Une erreur est survenue, réessayez.";
+}
+
+export const NETWORK_ERROR = "Impossible de joindre le serveur.";
+
+// 48213 -> "47 Ko"
+export function formatSize(bytes) {
+  if (bytes < 1024) {
+    return `${bytes} o`;
+  }
+  if (bytes < 1024 * 1024) {
+    return `${Math.round(bytes / 1024)} Ko`;
+  }
+  // One decimal at most: 5 Mo, 3,8 Mo
+  const megabytes = Number((bytes / (1024 * 1024)).toFixed(1));
+  return `${String(megabytes).replace(".", ",")} Mo`;
+}
+
+// "2026-11-09T15:30:12.345Z" -> "9 nov. 2026"
+export function formatDate(iso) {
+  return new Date(iso).toLocaleDateString("fr-FR", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}

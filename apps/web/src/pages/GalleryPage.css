@@ -1,0 +1,206 @@
+@import url("https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&display=swap");
+
+/* Same look as the home page and the sign-in forms */
+
+.gallery {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 56px 40px 96px;
+  box-sizing: border-box;
+  color: #6b7280;
+  font-family: "Caveat", cursive;
+}
+
+.gallery-kicker {
+  margin: 0;
+  color: #9ca3af;
+  font-size: 28px;
+  text-align: center;
+}
+
+.gallery h1 {
+  margin: 0 0 32px;
+  color: #4b5563;
+  font-size: clamp(36px, 6vw, 56px);
+  text-align: center;
+}
+
+.gallery-publish {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 520px;
+  margin: 0 auto 40px;
+  padding: 24px 28px;
+  box-sizing: border-box;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 5px 6px 0 #e5e7eb;
+}
+
+.gallery-publish h2 {
+  margin: 0 0 4px;
+  color: #4b5563;
+  font-size: 32px;
+}
+
+.gallery-publish > label {
+  font-size: 23px;
+  font-weight: 600;
+}
+
+.gallery-publish input[type="text"] {
+  padding: 9px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  color: #4b5563;
+  font:
+    20px Arial,
+    sans-serif;
+}
+
+.gallery-publish input[type="text"]:focus {
+  outline: 2px solid #bfdbfe;
+  border-color: #2563eb;
+}
+
+.gallery button {
+  padding: 10px 20px;
+  border: 0;
+  border-radius: 10px;
+  background: #2563eb;
+  box-shadow: 3px 4px 0 #bfdbfe;
+  color: #fff;
+  font-family: "Caveat", cursive;
+  font-size: 24px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.gallery button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.gallery button:focus-visible {
+  outline: 2px solid #1e40af;
+  outline-offset: 2px;
+}
+
+.gallery-error {
+  margin: 0;
+  color: #dc2626;
+  font-family: Arial, sans-serif;
+  font-size: 14px;
+}
+
+.gallery-empty {
+  font-size: 26px;
+  text-align: center;
+}
+
+.gallery-empty a {
+  color: #2563eb;
+}
+
+.gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gallery-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 5px 6px 0 #e5e7eb;
+}
+
+.gallery-card img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 10px;
+  background: #f3f4f6;
+  object-fit: contain;
+}
+
+.gallery-card h3 {
+  margin: 4px 0 0;
+  color: #4b5563;
+  font-size: 26px;
+  overflow-wrap: anywhere;
+}
+
+.gallery-card-meta {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  font-size: 13px;
+}
+
+.gallery .gallery-card-delete {
+  align-self: flex-start;
+  padding: 4px 12px;
+  border: 1px solid #d1d5db;
+  background: #fff;
+  box-shadow: none;
+  color: #6b7280;
+  font-size: 20px;
+}
+
+.gallery .gallery-card-delete.is-confirming {
+  border-color: #dc2626;
+  background: #dc2626;
+  color: #fff;
+}
+
+.gallery .gallery-card-vote {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid #dbeafe;
+  border-radius: 999px;
+  background: #eff6ff;
+  box-shadow: none;
+  color: #2563eb;
+  font-size: 20px;
+}
+
+.gallery .gallery-card-vote.is-voted {
+  border-color: #c4b5fd;
+  background: #f5f3ff;
+  color: #6d28d9;
+}
+
+/* Beats .gallery-card img, which stretches the drawing to the card */
+.gallery-card .gallery-card-vote img {
+  width: 24px;
+  height: 24px;
+  aspect-ratio: auto;
+  background: none;
+}
+
+.gallery-more {
+  display: block;
+  margin: 32px auto 0;
+}
+
+@media (max-width: 600px) {
+  .gallery {
+    padding: 40px 16px 72px;
+  }
+
+  .gallery-publish {
+    padding: 20px;
+  }
+}

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { apiRequest } from "../lib/api";
 import { socket } from "../lib/socket";
 import "./LobbyPage.css";
@@ -148,6 +148,15 @@ export default function LobbyPage() {
             <p className="lobby-waiting">
               {onlineCount < 2 ? "En attente d'au moins un autre joueur..." : "Le salon est prêt ! Le créateur peut lancer la partie."}
             </p>
+            {/* A new tab: leaving this page would take the player out of the salon */}
+            <Link
+              className="lobby-files-link"
+              to={`/boards/${board.id}/files`}
+              target="_blank"
+              rel="noopener"
+            >
+              Fichiers du salon
+            </Link>
             {Boolean(board.code) && (
               <button
                 className="lobby-start"

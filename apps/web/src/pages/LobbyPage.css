@@ -156,3 +156,10 @@
     padding: 22px 16px;
   }
 }
+
+.lobby-files-link {
+  display: block;
+  margin: 0 0 18px;
+  color: #2563eb;
+  font-weight: 700;
+}

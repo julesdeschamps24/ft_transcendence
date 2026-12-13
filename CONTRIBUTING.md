@@ -89,11 +89,11 @@ Côté front, tout est dans [docs/realtime.md](docs/realtime.md) : les routes de
 
 Côté API, un handler Socket.IO (`apps/api/src/realtime.js`) traite chaque message comme une requête publique : il vérifie que la socket est dans un tableau, valide les données avec Zod et attrape ses propres erreurs, car Socket.IO ne le fait pas.
 
-## Galerie
+## Galerie et fichiers
 
-Côté front, tout est dans [docs/gallery.md](docs/gallery.md) : publier, parcourir, afficher, supprimer.
+Côté front : [docs/gallery.md](docs/gallery.md) pour la galerie (publier, parcourir, afficher, supprimer), [docs/board-files.md](docs/board-files.md) pour les fichiers joints à un tableau.
 
-Côté API, un fichier envoyé par un client passe par `apps/api/src/storage.js` : son type se lit dans ses premiers octets (`detectImageType`), jamais dans son nom ni dans le type annoncé, et son chemin se construit avec `imagePath`, qui n'accepte qu'un uuid.
+Côté API, un fichier envoyé par un client se lit avec `readUpload` (`apps/api/src/upload.js`), qui le garde en mémoire, puis passe par `apps/api/src/storage.js` : son type se lit dans ses premiers octets (`detectFileType`), jamais dans son nom ni dans le type annoncé, et son chemin se construit avec `filePath`, qui n'accepte qu'un uuid.
 
 ## Secrets
 
