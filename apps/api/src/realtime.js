@@ -5,6 +5,7 @@ import { auth } from "./auth.js";
 import { prisma } from "./db.js";
 import { env } from "./env.js";
 import { logger } from "./logger.js";
+import { socketClosed, socketOpened } from "./presence.js";
 import {
   addStroke,
   cancelInput,
@@ -91,6 +92,16 @@ export function createRealtime(server) {
       userId: socket.data.user.id,
     });
     log.info("Socket connected");
+
+    // Every socket of a user is in their own room: chat messages and
+    // presence reach all their tabs
+    const userId = socket.data.user.id;
+    socket.join(userRoom(userId));
+    if (socketOpened(userId)) {
+      sendFriendsPresence(userId, true).catch((err) => {
+        log.error({ err }, "Sending online status failed");
+      });
+    }
 
     // Previews come often and cost nothing to drop; everything that
     // changes the drawing shares the other budget
@@ -332,6 +343,11 @@ export function createRealtime(server) {
 
     socket.on("disconnect", (reason) => {
       log.info({ reason }, "Socket disconnected");
+      if (socketClosed(userId)) {
+        sendFriendsPresence(userId, false).catch((err) => {
+          log.error({ err }, "Sending offline status failed");
+        });
+      }
       // Socket.IO has already taken the socket out of its rooms
       const { boardId } = socket.data;
       if (boardId) {
@@ -343,6 +359,36 @@ export function createRealtime(server) {
   });
 
   return io;
+}
+
+function userRoom(userId) {
+  return `user:${userId}`;
+}
+
+// Sends an event to every open tab of these users. Called by the routes
+// (chat messages): a failure is logged, the route still succeeds.
+export function emitToUsers(userIds, event, payload) {
+  if (!io || userIds.length === 0) {
+    return;
+  }
+  try {
+    io.to(userIds.map(userRoom)).emit(event, payload);
+  } catch (err) {
+    logger.error({ err, event }, "Sending to users failed");
+  }
+}
+
+// Tells a user's friends that they came online or went offline
+async function sendFriendsPresence(userId, isOnline) {
+  const friends = await prisma.friendship.findMany({
+    where: { userId },
+    select: { friendId: true },
+  });
+  emitToUsers(
+    friends.map((f) => f.friendId),
+    "presence:update",
+    { userId, isOnline },
+  );
 }
 
 // A socket is in at most one board's room: the board open in that tab

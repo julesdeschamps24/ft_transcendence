@@ -8,10 +8,12 @@ import { boardsRouter } from "./boards.js";
 import { challengesRouter } from "./challenges.js";
 import { prisma } from "./db.js";
 import { drawingsRouter } from "./drawings.js";
+import { friendsRouter } from "./friends.js";
 import { leaderboardRouter } from "./leaderboard.js";
 import { logger } from "./logger.js";
 import { progressRouter } from "./progress.js";
 import { requireAuth } from "./requireAuth.js";
+import { avatarRouter, usersRouter } from "./users.js";
 
 const app = express();
 
@@ -76,6 +78,11 @@ app.use("/api/challenges", requireAuth, challengesRouter);
 app.use("/api/me/progress", requireAuth, progressRouter);
 app.use("/api/leaderboard", requireAuth, leaderboardRouter);
 
+// Profiles, my avatar, and my friends
+app.use("/api/users", requireAuth, usersRouter);
+app.use("/api/me/avatar", requireAuth, avatarRouter);
+app.use("/api/friends", requireAuth, friendsRouter);
+
 app.use((req, res) => {
   res.status(404).json({ error: "NOT_FOUND" });
 });
@@ -86,6 +93,10 @@ app.use((err, req, res, next) => {
   }
   if (err.type === "entity.parse.failed") {
     return res.status(400).json({ error: "INVALID_JSON" });
+  }
+  // express.json() refuses a body over 100 kB
+  if (err.type === "entity.too.large") {
+    return res.status(413).json({ error: "PAYLOAD_TOO_LARGE" });
   }
   // pino-http logs res.err with the request, stack included
   res.err = err;

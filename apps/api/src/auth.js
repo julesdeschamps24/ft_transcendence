@@ -6,6 +6,8 @@ import { prisma } from "./db.js";
 import { env } from "./env.js";
 import { logger } from "./logger.js";
 
+const BIO_MAX_LENGTH = 160;
+
 export const auth = betterAuth({
   secret: env.BETTER_AUTH_SECRET,
   // Address of the site as the browser sees it
@@ -14,6 +16,13 @@ export const auth = betterAuth({
   // Password of 8 to 128 characters, hashed with scrypt.
   // Account creation does not open a session; the user signs in separately.
   emailAndPassword: { enabled: true, autoSignIn: false },
+  // A short text shown on the profile, changed with /update-user.
+  // Checked in the hook below.
+  user: {
+    additionalFields: {
+      bio: { type: "string", required: false },
+    },
+  },
   // Unique username: 3 to 30 letters, digits, _ or .
   plugins: [username()],
   hooks: {
@@ -47,6 +56,22 @@ export const auth = betterAuth({
           code: "IMAGE_NOT_ALLOWED",
           message: "Image cannot be set here",
         });
+      }
+      // Better Auth only checks that bio is a string
+      if (body.bio !== undefined) {
+        if (typeof body.bio !== "string") {
+          throw new APIError("BAD_REQUEST", {
+            code: "INVALID_BIO",
+            message: "Bio must be text",
+          });
+        }
+        body.bio = body.bio.trim();
+        if (body.bio.length > BIO_MAX_LENGTH) {
+          throw new APIError("BAD_REQUEST", {
+            code: "BIO_TOO_LONG",
+            message: `Bio is ${BIO_MAX_LENGTH} characters at most`,
+          });
+        }
       }
       // name and displayUsername are saved as sent too, any length, and
       // others see displayUsername: both are copies of the username.
