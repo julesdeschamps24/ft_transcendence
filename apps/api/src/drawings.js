@@ -256,14 +256,38 @@ drawingsRouter.post("/rounds/:boardId/publish", async (req, res) => {
   res.json({ publishedCount: result.count });
 });
 
-const listQuery = z.object({
-  limit: z.coerce.number().int().min(1).max(50).default(20),
-  // The id of the last drawing of the previous page
-  cursor: z.uuid().optional(),
-});
+// The orders the gallery can be listed in. The id breaks ties (same
+// millisecond, same title): the order never changes between two requests,
+// so a cursor always finds its place again, whatever the sort.
+const SORTS = {
+  recent: [{ createdAt: "desc" }, { id: "desc" }],
+  oldest: [{ createdAt: "asc" }, { id: "asc" }],
+  title: [{ title: "asc" }, { id: "asc" }],
+  title_desc: [{ title: "desc" }, { id: "desc" }],
+};
 
-// The gallery, newest first, one page at a time. nextCursor goes in the
-// next request, and is null on the last page.
+const listQuery = z
+  .object({
+    limit: z.coerce.number().int().min(1).max(50).default(20),
+    // The id of the last drawing of the previous page
+    cursor: z.uuid().optional(),
+    // Words in the title. Empty: no filter.
+    q: z.string().trim().max(100).optional(),
+    // A username: stored in lowercase, typed in any case. Empty: no filter.
+    author: z.string().trim().toLowerCase().max(30).optional(),
+    // Published between these two moments (ISO dates, both included)
+    from: z.iso.datetime().optional(),
+    to: z.iso.datetime().optional(),
+    sort: z.enum(Object.keys(SORTS)).default("recent"),
+  })
+  .refine(({ from, to }) => !from || !to || new Date(from) <= new Date(to), {
+    message: "from must not be after to",
+    path: ["to"],
+  });
+
+// The gallery, one page at a time, filtered and sorted. nextCursor goes in
+// the next request with the same filters, and is null on the last page.
+// total counts every drawing matching the filters.
 drawingsRouter.get("/", async (req, res) => {
   const parsed = listQuery.safeParse(req.query);
   if (!parsed.success) {
@@ -272,24 +296,44 @@ drawingsRouter.get("/", async (req, res) => {
       fields: z.flattenError(parsed.error).fieldErrors,
     });
   }
-  const { limit, cursor } = parsed.data;
-  // One more than asked: if it comes back, there is a next page
-  const drawings = await prisma.drawing.findMany({
-    where: { published: true },
-    take: limit + 1,
-    ...(cursor && { cursor: { id: cursor }, skip: 1 }),
-    // The id breaks ties between drawings published the same millisecond
-    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-    include: {
-      author: publicUser,
-      _count: { select: { votes: true } },
-      votes: { where: { userId: req.user.id }, select: { userId: true } },
-    },
-  });
+  const { limit, cursor, q, author, from, to, sort } = parsed.data;
+  const where = {
+    // Drawings of a multiplayer round stay hidden until the round is published
+    published: true,
+    // ILIKE in Postgres: capital letters ignored. Prisma leaves % and _ as
+    // they are, and they are wildcards there: "a_b" would also find "axb".
+    // Escaped, they are plain characters again.
+    ...(q && {
+      title: { contains: q.replace(/[\\%_]/g, "\\$&"), mode: "insensitive" },
+    }),
+    ...(author && { author: { username: author } }),
+    ...((from || to) && {
+      createdAt: {
+        ...(from && { gte: new Date(from) }),
+        ...(to && { lte: new Date(to) }),
+      },
+    }),
+  };
+  const [drawings, total] = await Promise.all([
+    // One more than asked: if it comes back, there is a next page
+    prisma.drawing.findMany({
+      where,
+      take: limit + 1,
+      ...(cursor && { cursor: { id: cursor }, skip: 1 }),
+      orderBy: SORTS[sort],
+      include: {
+        author: publicUser,
+        _count: { select: { votes: true } },
+        votes: { where: { userId: req.user.id }, select: { userId: true } },
+      },
+    }),
+    prisma.drawing.count({ where }),
+  ]);
   const page = drawings.slice(0, limit);
   res.json({
     drawings: page.map((drawing) => drawingJson(drawing, req.user.id)),
     nextCursor: drawings.length > limit ? page.at(-1).id : null,
+    total,
   });
 });
 

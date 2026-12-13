@@ -190,6 +190,24 @@
   background: none;
 }
 
+.gallery-count {
+  margin: 0 0 14px;
+  font-family: Arial, sans-serif;
+  font-size: 14px;
+}
+
+/* An author's name: looks like a link, filters the gallery */
+.gallery .gallery-card-author {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: #2563eb;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .gallery-more {
   display: block;
   margin: 32px auto 0;
