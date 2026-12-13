@@ -87,6 +87,10 @@ app.use((err, req, res, next) => {
   if (err.type === "entity.parse.failed") {
     return res.status(400).json({ error: "INVALID_JSON" });
   }
+  // express.json() refuses a body over 100 kB
+  if (err.type === "entity.too.large") {
+    return res.status(413).json({ error: "PAYLOAD_TOO_LARGE" });
+  }
   // pino-http logs res.err with the request, stack included
   res.err = err;
   res.status(500).json({ error: "INTERNAL_ERROR" });
