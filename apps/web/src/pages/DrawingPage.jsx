@@ -65,6 +65,22 @@ export default function DrawingPage() {
     };
   }, [boardId, navigate, showError]);
 
+  // Free drawing, signed out: said before drawing, not when publishing
+  useEffect(() => {
+    if (boardId || challengeDay) return;
+    let active = true;
+    apiRequest("/api/auth/get-session")
+      .then((session) => {
+        if (active && !session?.user) showError("UNAUTHENTICATED");
+      })
+      .catch(() => {
+        if (active) setStatus("Impossible de lire ta session. Recharge la page.");
+      });
+    return () => {
+      active = false;
+    };
+  }, [boardId, challengeDay, showError]);
+
   // The challenge: its theme, if it is still today's and I have not entered
   useEffect(() => {
     if (!challengeDay) return;
@@ -132,7 +148,7 @@ export default function DrawingPage() {
       if (challengeDay) {
         await enterChallenge(published);
       } else {
-        navigate("/gallery");
+        navigate("/gallery", { state: { reward: rewardFrom({ badges: published.newBadges }) } });
       }
     } catch (error) {
       if (error.message === "ALREADY_PUBLISHED") {

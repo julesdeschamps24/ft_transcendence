@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import GallerySearch from "../components/GallerySearch.jsx";
 import RewardToast from "../components/gamification/RewardToast.jsx";
 import FilePicker from "../components/upload/FilePicker.jsx";
@@ -39,11 +39,25 @@ export default function GalleryPage() {
   const [loadingMore, setLoadingMore] = useState(false);
   // Bumped to load the first page again, after publishing
   const [reloadKey, setReloadKey] = useState(0);
-  // The badges a publication has just unlocked, shown in a notification
-  const [reward, setReward] = useState(null);
+  // The badges a publication has just unlocked, shown in a notification.
+  // A drawing published from the drawing page or the results of a game
+  // comes with its own.
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [reward, setReward] = useState(() => location.state?.reward ?? null);
   // The search the shown drawings belong to: a "Voir plus" answering after
   // a new search must not add its drawings to the new results
   const shownSearch = useRef(searchKey);
+
+  // Shown once: a reload of the page does not show the reward again
+  useEffect(() => {
+    if (location.state?.reward) {
+      navigate(`${location.pathname}${location.search}`, {
+        replace: true,
+        state: null,
+      });
+    }
+  }, [location, navigate]);
 
   useEffect(() => {
     // The page may be left before the answer arrives
@@ -301,8 +315,8 @@ function PublishForm({ onPublished }) {
   );
 }
 
-// One drawing. Everyone votes for it; its author deletes it in two clicks,
-// so a slip does nothing.
+// One drawing. Everyone but its author votes for it, as in a game; its
+// author deletes it in two clicks, so a slip does nothing.
 function DrawingCard({ drawing, mine, onDeleted, onAuthor }) {
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState("");
@@ -311,6 +325,7 @@ function DrawingCard({ drawing, mine, onDeleted, onAuthor }) {
     hasVoted: drawing.hasVoted,
   });
   const [voting, setVoting] = useState(false);
+  const voteCount = `${votes.voteCount} vote${votes.voteCount > 1 ? "s" : ""}`;
 
   // The API answers with the new count: { voteCount, hasVoted }
   async function toggleVote() {
@@ -370,12 +385,17 @@ function DrawingCard({ drawing, mine, onDeleted, onAuthor }) {
         · {formatDate(drawing.createdAt)}
       </p>
       <button
-        className={`gallery-card-vote${votes.hasVoted ? " is-voted" : ""}`}
+        className={`gallery-card-vote${votes.hasVoted ? " is-voted" : ""} disabled:cursor-default disabled:opacity-60`}
         type="button"
         onClick={toggleVote}
-        disabled={voting}
-        aria-pressed={votes.hasVoted}
-        aria-label={`${votes.hasVoted ? "Retirer mon vote" : "Voter"}, ${votes.voteCount} votes`}
+        disabled={voting || mine}
+        title={mine ? "Tu ne peux pas voter pour ton dessin" : undefined}
+        aria-pressed={mine ? undefined : votes.hasVoted}
+        aria-label={
+          mine
+            ? voteCount
+            : `${votes.hasVoted ? "Retirer mon vote" : "Voter"}, ${voteCount}`
+        }
       >
         <img src={thumbIcon} alt="" />
         <span>{votes.voteCount}</span>

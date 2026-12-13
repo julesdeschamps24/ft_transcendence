@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { apiRequest } from "../lib/api";
+import { rewardFrom } from "../lib/badges.js";
 import "./ResultsPage.css";
 
 export default function ResultsPage() {
@@ -18,6 +19,8 @@ export default function ResultsPage() {
   const [votingId, setVotingId] = useState(null);
   const [sessionError, setSessionError] = useState("");
   const [theme, setTheme] = useState("");
+  // Once published, the round is over: the results stay to be seen
+  const [published, setPublished] = useState(false);
 
   // My id, to hide the vote button under my own drawing
   useEffect(() => {
@@ -29,10 +32,7 @@ export default function ResultsPage() {
   const loadSubmissions = useCallback(async () => {
     try {
       const result = await apiRequest(`/api/drawings/rounds/${boardId}/submissions`);
-      if (result.published) {
-        navigate("/gallery", { replace: true });
-        return;
-      }
+      setPublished(result.published);
       setSubmissions(result.submissions);
       setParticipantCount(result.participants.length);
       setMyVote(result.myVote ?? null);
@@ -49,11 +49,12 @@ export default function ResultsPage() {
     } finally {
       setIsLoading(false);
     }
-  }, [boardId, navigate]);
+  }, [boardId]);
 
   // Signed out, every poll would be a 401: poll once signed in (or, as
-  // before, when the session could not be read)
-  const canPoll = Boolean(myId) || Boolean(sessionError);
+  // before, when the session could not be read). Once the drawings are
+  // published nothing changes any more: polling stops.
+  const canPoll = (Boolean(myId) || Boolean(sessionError)) && !published;
   useEffect(() => {
     if (!canPoll) return;
     const initialLoad = window.setTimeout(loadSubmissions, 0);
@@ -68,8 +69,8 @@ export default function ResultsPage() {
     setIsPublishing(true);
     setError("");
     try {
-      await apiRequest(`/api/drawings/rounds/${boardId}/publish`, { method: "POST" });
-      navigate("/gallery");
+      const { newBadges } = await apiRequest(`/api/drawings/rounds/${boardId}/publish`, { method: "POST" });
+      navigate("/gallery", { state: { reward: rewardFrom({ badges: newBadges ?? [] }) } });
     } catch (requestError) {
       setError(requestError.message === "SUBMISSIONS_INCOMPLETE"
         ? "Il manque encore le dessin d'un ou plusieurs joueurs."
@@ -190,8 +191,16 @@ export default function ResultsPage() {
         {!isLoading && !allSubmitted && !error && (
           <p className="results-waiting">En attente des autres joueurs. Cette page se met à jour automatiquement.</p>
         )}
+        {published && (
+          <p className="mt-6 text-xl text-gray-600">
+            Les dessins de cette partie sont dans la galerie.{" "}
+            <Link to="/gallery" className="font-bold text-blue-600 underline">
+              Voir la galerie
+            </Link>
+          </p>
+        )}
         {/* Publishing ends the round: only once the winner is known */}
-        {allSubmitted && winners.length > 0 && (
+        {!published && allSubmitted && winners.length > 0 && (
           <button className="results-publish" type="button" disabled={isPublishing} onClick={publishAll}>
             {isPublishing ? "Publication..." : "Publier tous les dessins dans la galerie"}
           </button>

@@ -16,12 +16,12 @@ const LAYERS = [{ id: "board" }];
 // What to tell the user for each error code of the socket, see docs/realtime.md
 const MESSAGES = {
   VALIDATION_ERROR: "Ce trait n'a pas pu être enregistré.",
-  BOARD_NOT_FOUND: "Ce tableau n'existe pas ou tu n'en fais pas partie.",
+  BOARD_NOT_FOUND: "Ce salon n'existe pas ou tu n'en fais pas partie.",
   NOT_IN_BOARD: "Tu n'es plus sur ce tableau. Recharge la page.",
   RATE_LIMITED: "Trop d'actions d'un coup, ralentis un peu.",
   BOARD_FULL: "Ce tableau est plein : il ne peut plus recevoir de traits.",
   NOTHING_TO_UNDO: "Tu n'as plus de trait à annuler.",
-  NOT_OWNER: "Seul le créateur du tableau peut tout effacer.",
+  NOT_OWNER: "Seul le créateur du salon peut tout effacer.",
   INTERNAL_ERROR: "Problème côté serveur, réessaie.",
 };
 const NO_ANSWER = "Le serveur ne répond pas. Vérifie ta connexion puis réessaie.";
@@ -133,7 +133,7 @@ function Board({ boardId }) {
       },
       "board:kicked": (p) => {
         if (!here(p)) return;
-        setFatal(p.reason === "BOARD_DELETED" ? "Ce tableau a été supprimé." : "Tu ne fais plus partie de ce tableau.");
+        setFatal(p.reason === "BOARD_DELETED" ? "Ce salon a été supprimé." : "Tu ne fais plus partie de ce salon.");
       },
       "stroke:preview": (p) => {
         if (here(p)) canvas()?.previewStroke(key(p.authorId, p.previewId), p);
@@ -261,13 +261,13 @@ function Board({ boardId }) {
         {me && !fatal && (
           <header className={`${CARD} flex flex-wrap items-center justify-between gap-4`}>
             <div className="flex min-w-0 flex-col gap-1">
-              <p className="m-0 text-xs font-bold tracking-wide text-[#2563eb] uppercase">Tableau partagé</p>
-              <h1 className="m-0 truncate text-2xl font-bold text-gray-900">
+              <p className="m-0 font-hand text-[28px] text-gray-400">Tableau partagé</p>
+              <h1 className="m-0 truncate font-hand text-[clamp(32px,5vw,44px)] text-gray-600">
                 {title || details?.title || "Ouverture du tableau..."}
               </h1>
               {details?.code && (
                 <p className="m-0 text-sm">
-                  Code d'invitation : <strong className="font-mono tracking-wider text-gray-900">{details.code}</strong>
+                  Code du salon : <strong className="font-mono tracking-wider text-gray-900">{details.code}</strong>
                 </p>
               )}
               {present.length > 0 && (
@@ -282,7 +282,7 @@ function Board({ boardId }) {
             </div>
             <div className="flex flex-wrap gap-2">
               <Link to={`/boards/${boardId}/files`} className={BUTTON}>
-                Fichiers du tableau
+                Fichiers du salon
               </Link>
               <Link to="/" className={SECONDARY}>
                 Accueil
