@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
+import GitHubButton from "../components/GitHubButton.jsx";
 import { apiRequest } from "../lib/api";
 import closeEye from "../imgs/closeEye.png";
 import openEye from "../imgs/openEye.png";
@@ -52,6 +53,10 @@ export default function SignUp() {
       window.dispatchEvent(new Event("auth-changed"));
       navigate("/signin");
     } catch (requestErrorValue) {
+      if (requestErrorValue.status === 429) {
+        setRequestError("Trop de tentatives d'inscription. Patiente quelques instants puis réessaie.");
+        return;
+      }
       const errorMessages = {
         USERNAME_IS_ALREADY_TAKEN: "Ce pseudo est déjà pris. Choisis-en un autre.",
         USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: "Un compte existe déjà avec cette adresse mail. Connecte-toi ou utilise une autre adresse.",
@@ -172,6 +177,7 @@ export default function SignUp() {
         {requestError && <p className="auth-error" role="alert">{requestError}</p>}
 
         <button type="submit">Créer mon compte</button>
+        <GitHubButton />
         <p className="auth-switch">
           Déjà inscrit ? <Link to="/signin">Se connecter</Link>
         </p>

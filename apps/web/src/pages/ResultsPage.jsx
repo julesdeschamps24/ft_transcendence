@@ -11,6 +11,18 @@ export default function ResultsPage() {
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [isPublishing, setIsPublishing] = useState(false);
+  const [myId, setMyId] = useState(null);
+  const [myVote, setMyVote] = useState(null);
+  const [winners, setWinners] = useState([]);
+  const [votingId, setVotingId] = useState(null);
+  const [sessionError, setSessionError] = useState("");
+
+  // My id, to hide the vote button under my own drawing
+  useEffect(() => {
+    apiRequest("/api/auth/get-session")
+      .then((session) => setMyId(session?.user?.id ?? null))
+      .catch(() => setSessionError("Impossible de lire ta session : recharge la page pour voter."));
+  }, []);
 
   const loadSubmissions = useCallback(async () => {
     try {
@@ -21,6 +33,8 @@ export default function ResultsPage() {
       }
       setSubmissions(result.submissions);
       setParticipantCount(result.participants.length);
+      setMyVote(result.myVote ?? null);
+      setWinners(result.winners ?? []);
       setError("");
     } catch (requestError) {
       const messages = {
@@ -59,7 +73,32 @@ export default function ResultsPage() {
     }
   };
 
+  const vote = async (drawingId) => {
+    setVotingId(drawingId);
+    setError("");
+    try {
+      await apiRequest(`/api/drawings/rounds/${boardId}/votes`, {
+        method: "POST",
+        body: JSON.stringify({ drawingId }),
+      });
+    } catch (requestError) {
+      const messages = {
+        CANNOT_VOTE_FOR_SELF: "Tu ne peux pas voter pour ton dessin.",
+        ALREADY_VOTED: "Tu as déjà voté.",
+        SUBMISSIONS_INCOMPLETE: "Attends que tout le monde ait envoyé son dessin.",
+        NOT_A_GAME_PARTICIPANT: "Tu ne joues pas dans cette partie.",
+      };
+      setError(messages[requestError.message] ?? "Le vote a échoué. Réessaie.");
+    } finally {
+      await loadSubmissions();
+      setVotingId(null);
+    }
+  };
+
   const allSubmitted = participantCount > 0 && submissions.length === participantCount;
+  const voteTotal = submissions.reduce((total, submission) => total + (submission.voteCount ?? 0), 0);
+  const authorName = (submission) => submission.author.displayUsername ?? submission.author.username;
+  const winnerNames = submissions.filter((submission) => winners.includes(submission.id)).map(authorName);
 
   return (
     <main className="results-page">
@@ -72,21 +111,66 @@ export default function ResultsPage() {
             : `${submissions.length} / ${participantCount} dessins reçus`}
         </p>
         {error && <p className="results-error" role="alert">{error}</p>}
+        {sessionError && <p className="results-error" role="alert">{sessionError}</p>}
+        {winnerNames.length > 0 && (
+          <p className="mx-auto my-4 w-fit rounded-xl bg-amber-100 px-5 py-3 text-2xl font-bold text-amber-800 shadow-[3px_4px_0_#fde68a]" role="status">
+            {winnerNames.length === 1
+              ? `👑 Gagnant : ${winnerNames[0]}`
+              : `👑 Égalité entre ${winnerNames.join(", ")}`}
+          </p>
+        )}
+        {allSubmitted && winners.length === 0 && (
+          <p className="my-3 text-lg text-gray-600">
+            {myVote
+              ? `Vote enregistré. En attente des autres : ${voteTotal} / ${participantCount} votes.`
+              : "Vote pour ton dessin préféré, sauf le tien. Le vote est définitif."}
+          </p>
+        )}
         <div className="results-grid">
-          {submissions.map((submission) => (
-            <article className="result-card" key={submission.id}>
-              <img src={submission.imageUrl} alt={submission.title} />
-              <div>
-                <h2>{submission.title}</h2>
-                <p>{submission.author.displayUsername ?? submission.author.username}</p>
-              </div>
-            </article>
-          ))}
+          {submissions.map((submission) => {
+            const isWinner = winners.includes(submission.id);
+            const isMine = submission.author.id === myId;
+            const isMyVote = myVote === submission.id;
+            return (
+              <article
+                className={`result-card ${isWinner ? "outline-4 outline-amber-400" : ""} ${isMyVote && !isWinner ? "outline-4 outline-blue-300" : ""}`}
+                key={submission.id}
+              >
+                <img src={submission.imageUrl} alt={submission.title} />
+                <div>
+                  <h2>{isWinner && <span aria-label="Gagnant">👑 </span>}{submission.title}</h2>
+                  <p>{authorName(submission)}</p>
+                  {allSubmitted && (
+                    <div className="mt-2 flex items-center justify-between gap-2">
+                      <span className="text-base text-gray-500">
+                        {submission.voteCount ?? 0} voix
+                      </span>
+                      {isMine ? (
+                        <span className="text-sm text-gray-400">Ton dessin</span>
+                      ) : isMyVote ? (
+                        <span className="text-sm font-semibold text-blue-600">Ton vote</span>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={Boolean(myVote) || votingId !== null || myId === null}
+                          onClick={() => vote(submission.id)}
+                          className="cursor-pointer rounded-lg bg-blue-600 px-3 py-1 text-base font-bold text-white shadow-[2px_3px_0_#bfdbfe] hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          {votingId === submission.id ? "Vote..." : "Voter"}
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </article>
+            );
+          })}
         </div>
         {!isLoading && !allSubmitted && !error && (
           <p className="results-waiting">En attente des autres joueurs. Cette page se met à jour automatiquement.</p>
         )}
-        {allSubmitted && (
+        {/* Publishing ends the round: only once the winner is known */}
+        {allSubmitted && winners.length > 0 && (
           <button className="results-publish" type="button" disabled={isPublishing} onClick={publishAll}>
             {isPublishing ? "Publication..." : "Publier tous les dessins dans la galerie"}
           </button>

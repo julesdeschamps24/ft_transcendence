@@ -148,6 +148,14 @@ export default function LobbyPage() {
             <p className="lobby-waiting">
               {onlineCount < 2 ? "En attente d'au moins un autre joueur..." : "Le salon est prêt ! Le créateur peut lancer la partie."}
             </p>
+            <section className="mx-auto mt-4 max-w-xl rounded-xl border border-gray-200 bg-gray-50 px-5 py-4 text-left text-lg text-gray-600">
+              <h2 className="m-0 mb-2 text-2xl font-bold text-gray-700">Les règles</h2>
+              <ol className="m-0 list-decimal space-y-1 pl-5">
+                <li>Chacun dessine de son côté, puis envoie son dessin.</li>
+                <li>Quand tout le monde a envoyé, chaque joueur vote pour son dessin préféré, sauf le sien. Un vote est définitif.</li>
+                <li>Le dessin qui a le plus de voix gagne. Égalité possible.</li>
+              </ol>
+            </section>
             {/* A new tab: leaving this page would take the player out of the salon */}
             <Link
               className="lobby-files-link"
@@ -156,6 +164,15 @@ export default function LobbyPage() {
               rel="noopener"
             >
               Fichiers du salon
+            </Link>
+            {/* Same: a new tab keeps the player in the salon */}
+            <Link
+              className="mx-auto mt-2 block w-fit text-base font-semibold text-blue-600 hover:underline"
+              to={`/boards/${board.id}`}
+              target="_blank"
+              rel="noopener"
+            >
+              Tableau partagé (dessin en direct)
             </Link>
             {Boolean(board.code) && (
               <button
