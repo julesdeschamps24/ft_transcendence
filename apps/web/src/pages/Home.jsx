@@ -11,6 +11,8 @@ function Home() {
 	// The top 3 of the leaderboard (daily challenge points): undefined while
 	// loading, null when nobody is signed in (the leaderboard needs a session)
 	const [topPlayers, setTopPlayers] = useState(undefined);
+	// null while unknown: playing with others needs an account
+	const [signedIn, setSignedIn] = useState(null);
 	const [modeModalOpen, setModeModalOpen] = useState(false);
 	const [mode, setMode] = useState('');
 	const [lobbyAction, setLobbyAction] = useState('create');
@@ -29,6 +31,7 @@ function Home() {
 			try {
 				// 200 with null when nobody is signed in, no console error
 				const session = await apiRequest('/api/auth/get-session');
+				if (active) setSignedIn(Boolean(session?.user));
 				if (!session?.user) {
 					if (active) setTopPlayers(null);
 					return;
@@ -195,13 +198,28 @@ function Home() {
 							</div>
 						) : (
 							<>
-							{mode === 'multi' && (
+							{/* Signed out: a way to sign in, instead of forms the server would refuse */}
+							{mode === 'multi' && signedIn === false && (
+								<div className="flex flex-col items-center gap-2 text-center">
+									<p className="m-0 text-xl text-gray-600">Connecte-toi pour créer un salon ou en rejoindre un.</p>
+									<div className="lobby-actions w-full">
+										<button type="button" className="lobby-back" onClick={() => setMode('')}>Retour</button>
+										<Link
+											to="/signin"
+											className="rounded-[9px] bg-blue-600 p-3 text-center text-[22px] font-bold text-white no-underline hover:bg-blue-700"
+										>
+											Se connecter
+										</Link>
+									</div>
+								</div>
+							)}
+							{mode === 'multi' && signedIn !== false && (
 								<div className="lobby-tabs">
 									<button type="button" className={lobbyAction === 'create' ? 'is-active' : ''} onClick={() => { setLobbyAction('create'); setLobbyError(''); }}>Créer un salon</button>
 									<button type="button" className={lobbyAction === 'join' ? 'is-active' : ''} onClick={() => { setLobbyAction('join'); setLobbyError(''); }}>Rejoindre</button>
 								</div>
 							)}
-							{mode === 'multi' && lobbyAction === 'join' ? (
+							{mode === 'multi' && signedIn === false ? null : mode === 'multi' && lobbyAction === 'join' ? (
 								<form className="lobby-form" onSubmit={joinLobby}>
 									<label htmlFor="room-code">Code du salon</label>
 									<input
@@ -221,7 +239,12 @@ function Home() {
 										maxLength={40}
 										placeholder="Mot de passe du salon"
 									/>
-									{lobbyError && <p className="lobby-error" role="alert">{lobbyError}</p>}
+									{lobbyError && (
+										<p className="lobby-error" role="alert">
+											{lobbyError}
+											{lobbyError.startsWith('Connecte-toi') && <> <Link to="/signin">Se connecter</Link></>}
+										</p>
+									)}
 									<div className="lobby-actions">
 										<button type="button" className="lobby-back" onClick={() => setMode('')}>Retour</button>
 										<button type="submit">Rejoindre</button>
@@ -264,7 +287,12 @@ function Home() {
 								</div>
 							</form>
 							)}
-							{lobbyError && lobbyAction === 'create' && <p className="lobby-error" role="alert">{lobbyError}</p>}
+							{lobbyError && lobbyAction === 'create' && (
+								<p className="lobby-error" role="alert">
+									{lobbyError}
+									{lobbyError.startsWith('Connecte-toi') && <> <Link to="/signin">Se connecter</Link></>}
+								</p>
+							)}
 							</>
 						)}
 					</section>

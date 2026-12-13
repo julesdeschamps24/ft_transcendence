@@ -9,7 +9,7 @@ import Avatar from './Avatar.jsx';
 // aria-current="page" for screen readers.
 const itemClass = (isActive = false) =>
   `flex items-center gap-2 rounded-xl px-3 py-1 no-underline shadow-[4px_5px_0_#bfdbfe] transition-colors duration-300 hover:bg-gray-500 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 ${
-    isActive ? 'bg-gray-500 text-white' : 'text-gray-400'
+    isActive ? 'bg-gray-500 text-white' : 'text-gray-600'
   }`;
 
 function Nav() {

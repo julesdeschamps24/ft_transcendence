@@ -539,7 +539,8 @@ const DrawingCanvas = forwardRef(function DrawingCanvas({
             const r = el.getBoundingClientRect();
             const mx = e.clientX - r.left, my = e.clientY - r.top;
             setView((v) => {
-                const z = v.z * Math.exp(-e.deltaY * 0.001);
+                // 0.003: one wheel notch zooms by about 35 %
+                const z = v.z * Math.exp(-e.deltaY * 0.003);
                 const k = z / v.z;
                 return clampView({
                     z,
