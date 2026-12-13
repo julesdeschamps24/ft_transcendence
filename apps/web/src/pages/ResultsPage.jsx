@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { apiRequest } from "../lib/api";
 import "./ResultsPage.css";
 
@@ -11,7 +11,8 @@ export default function ResultsPage() {
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [isPublishing, setIsPublishing] = useState(false);
-  const [myId, setMyId] = useState(null);
+  // undefined while the session loads, null when signed out
+  const [myId, setMyId] = useState(undefined);
   const [myVote, setMyVote] = useState(null);
   const [winners, setWinners] = useState([]);
   const [votingId, setVotingId] = useState(null);
@@ -48,14 +49,18 @@ export default function ResultsPage() {
     }
   }, [boardId, navigate]);
 
+  // Signed out, every poll would be a 401: poll once signed in (or, as
+  // before, when the session could not be read)
+  const canPoll = Boolean(myId) || Boolean(sessionError);
   useEffect(() => {
+    if (!canPoll) return;
     const initialLoad = window.setTimeout(loadSubmissions, 0);
     const timer = window.setInterval(loadSubmissions, 2000);
     return () => {
       window.clearTimeout(initialLoad);
       window.clearInterval(timer);
     };
-  }, [loadSubmissions]);
+  }, [loadSubmissions, canPoll]);
 
   const publishAll = async () => {
     setIsPublishing(true);
@@ -105,11 +110,20 @@ export default function ResultsPage() {
       <section className="results-content">
         <p className="results-kicker">Fin de la partie</p>
         <h1>Les dessins des joueurs</h1>
-        <p className="results-progress">
-          {isLoading
-            ? "Chargement des dessins..."
-            : `${submissions.length} / ${participantCount} dessins reçus`}
-        </p>
+        {myId === null ? (
+          <p className="results-progress">
+            <Link to="/signin" className="font-bold text-blue-600 underline">
+              Connecte-toi
+            </Link>{" "}
+            pour voir les résultats.
+          </p>
+        ) : (
+          <p className="results-progress">
+            {isLoading
+              ? "Chargement des dessins..."
+              : `${submissions.length} / ${participantCount} dessins reçus`}
+          </p>
+        )}
         {error && <p className="results-error" role="alert">{error}</p>}
         {sessionError && <p className="results-error" role="alert">{sessionError}</p>}
         {winnerNames.length > 0 && (
