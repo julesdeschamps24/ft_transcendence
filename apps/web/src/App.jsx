@@ -16,6 +16,7 @@ import Footer from "./components/Footer.jsx";
 import DrawingPage from "./pages/DrawingPage";
 import LobbyPage from "./pages/LobbyPage.jsx";
 import ResultsPage from "./pages/ResultsPage.jsx";
+import ProfilePage from "./pages/ProfilePage.jsx";
 
 export default function App() {
   return (
@@ -39,6 +40,7 @@ export default function App() {
           <Route path="draw/:boardId" element={<DrawingPage />} />
           <Route path="draw" element={<DrawingPage />} />
           <Route path="results/:boardId" element={<ResultsPage />} />
+          <Route path="users/:username" element={<ProfilePage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </main>

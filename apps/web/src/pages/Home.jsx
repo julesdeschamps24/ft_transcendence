@@ -134,7 +134,11 @@ function Home() {
 										<div className="mt-1 mb-4">
 											<Avatar user={user} size={128} className="border-4 border-gray-100" />
 										</div>
-										<h2>{name}</h2>
+										<h2>
+											<Link to={`/users/${encodeURIComponent(user.username)}`} className="text-inherit no-underline hover:underline">
+												{name}
+											</Link>
+										</h2>
 										<div className="player-votes">
 											<span aria-hidden="true">★</span>
 											{points} points

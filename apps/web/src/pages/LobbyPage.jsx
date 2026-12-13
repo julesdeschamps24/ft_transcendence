@@ -133,7 +133,17 @@ export default function LobbyPage() {
               {players.map((player) => (
                 <article className="lobby-player" key={player.id}>
                   <Avatar user={player} size={64} className="border-[3px] border-blue-100" />
-                  <strong>{playerName(player)}</strong>
+                  {/* A new tab: leaving this page would take the player out of the salon */}
+                  <strong>
+                    <Link
+                      to={`/users/${encodeURIComponent(player.username)}`}
+                      target="_blank"
+                      rel="noopener"
+                      className="text-inherit no-underline hover:underline"
+                    >
+                      {playerName(player)}
+                    </Link>
+                  </strong>
                   {player.id === board.ownerId && <small>Créateur</small>}
                 </article>
               ))}
