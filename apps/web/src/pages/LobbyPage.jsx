@@ -165,6 +165,15 @@ export default function LobbyPage() {
             >
               Fichiers du salon
             </Link>
+            {/* Same: a new tab keeps the player in the salon */}
+            <Link
+              className="mx-auto mt-2 block w-fit text-base font-semibold text-blue-600 hover:underline"
+              to={`/boards/${board.id}`}
+              target="_blank"
+              rel="noopener"
+            >
+              Tableau partagé (dessin en direct)
+            </Link>
             {Boolean(board.code) && (
               <button
                 className="lobby-start"

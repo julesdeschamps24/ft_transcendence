@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { Colorful, hsvaToHex } from "@uiw/react-color";
 import resetIcon from "../../imgs/reset.png";
 import penIcon from "../../imgs/stylo.png";
@@ -7,9 +7,96 @@ import eraserIcon from "../../imgs/effaceur.png";
 import opacityIcon from "../../imgs/opacite.png";
 import sizeDraw from "../../imgs/size.png";
 
-const DrawingCanvas = forwardRef(function DrawingCanvas({ players, myId }, ref) {
+// Shared board: the server refuses longer strokes and bigger preview packets
+const MAX_STROKE_POINTS = 5000;
+const MAX_PREVIEW_POINTS = 200;
+const PREVIEW_EVERY_MS = 50;
+
+// crypto.randomUUID only exists on https pages and localhost: an http page
+// opened from another machine builds the v4 UUID itself
+function newId() {
+    if (crypto.randomUUID) return crypto.randomUUID();
+    const b = crypto.getRandomValues(new Uint8Array(16));
+    b[6] = (b[6] & 0x0f) | 0x40;
+    b[8] = (b[8] & 0x3f) | 0x80;
+    const h = Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+    return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+
+function makeCanvas(width, height) {
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    return canvas;
+}
+
+// Draws a stroke the way line() draws it live: round segments as thick as
+// size times the mean pressure of their two ends, a dot for the first point
+function traceStroke(ctx, { tool, color, size, points }) {
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = color ?? "#000";
+    ctx.globalCompositeOperation = tool === "eraser" ? "destination-out" : "source-over";
+    let prev = points[0];
+    for (const p of points) {
+        ctx.lineWidth = size * Math.max(0.05, (prev[2] + p[2]) / 2);
+        ctx.beginPath();
+        ctx.moveTo(prev[0], prev[1]);
+        ctx.lineTo(p[0], p[1]);
+        ctx.stroke();
+        prev = p;
+    }
+}
+
+// A see-through pen stroke is traced on the scratch sheet, then laid down
+// once with its opacity, like the live canvas: otherwise overlapping
+// segments come out darker. Only its bounding box is touched, so replaying
+// thousands of strokes stays fast.
+function paintStroke(ctx, stroke, scratch) {
+    const opacity = stroke.opacity ?? 1;
+    if (stroke.tool === "eraser" || opacity >= 1) {
+        traceStroke(ctx, stroke);
+    } else {
+        const pad = stroke.size / 2 + 2;
+        const xs = stroke.points.map((p) => p[0]);
+        const ys = stroke.points.map((p) => p[1]);
+        const x = Math.max(0, Math.floor(Math.min(...xs) - pad));
+        const y = Math.max(0, Math.floor(Math.min(...ys) - pad));
+        const w = Math.min(scratch.width, Math.ceil(Math.max(...xs) + pad)) - x;
+        const h = Math.min(scratch.height, Math.ceil(Math.max(...ys) + pad)) - y;
+        if (w > 0 && h > 0) {
+            const s = scratch.getContext("2d");
+            s.clearRect(x, y, w, h);
+            traceStroke(s, stroke);
+            ctx.globalCompositeOperation = "source-over";
+            ctx.globalAlpha = opacity;
+            ctx.drawImage(scratch, x, y, w, h, x, y, w, h);
+        }
+    }
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = "source-over";
+}
+
+// Replays strokes in list order: an eraser only removes what came before it
+function paintStrokes(canvas, strokes, scratch) {
+    const ctx = canvas.getContext("2d");
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    for (const stroke of strokes) paintStroke(ctx, stroke, scratch);
+}
+
+// Shared board mode starts when onStrokeEnd is given: the server then owns
+// the strokes. Finished strokes go to onStrokeEnd and stay on top as pending
+// until the parent calls addStroke or dropPreview; onUndo and onClear
+// replace the local history. Without these props nothing changes.
+const DrawingCanvas = forwardRef(function DrawingCanvas({
+    players, myId,
+    // sheet size in canvas pixels; a shared board passes the server's units
+    width = 540, height = 540,
+    onStrokeEnd, onStrokePreview, onStrokeCancel, onUndo, onClear,
+}, ref) {
     // dimensions, player layers
-    const W = 540, H = 540;
+    const W = width, H = height;
+    const shared = Boolean(onStrokeEnd);
     const stageRef = useRef(null);
     const layerRefs =  useRef({});
     const activeCanvas = () => layerRefs.current[myId];
@@ -35,20 +122,116 @@ const DrawingCanvas = forwardRef(function DrawingCanvas({ players, myId }, ref) 
     const [opacity, setOpacity] = useState(1);
     const liveRef = useRef(null);
 
-    useImperativeHandle(ref, () => ({
-        exportImage: () => {
-            const output = document.createElement("canvas");
-            output.width = W;
-            output.height = H;
-            const context = output.getContext("2d");
-            context.fillStyle = "#fff";
-            context.fillRect(0, 0, W, H);
-            Object.values(layerRefs.current).forEach((canvas) => {
-                if (canvas) context.drawImage(canvas, 0, 0);
-            });
-            return new Promise((resolve) => output.toBlob(resolve, "image/png"));
-        },
-    }), [H, W]);
+    // shared board: the server's strokes in order, the strokes still being
+    // drawn (others' previews, and ours waiting for an answer) by key, and
+    // the local stroke in progress with how many of its points went out
+    const strokesRef = useRef([]);
+    const previewsRef = useRef(new Map());
+    const strokeRef = useRef(null);
+    const sentRef = useRef(0);
+    const timers = useRef({ preview: null, frame: 0 });
+    // The saved strokes are painted once on their own sheet: replaying them
+    // all at every preview packet would be too slow
+    const sheets = useMemo(() => ({ saved: makeCanvas(W, H), scratch: makeCanvas(W, H) }), [W, H]);
+
+    // Shared board: the visible layer is the saved strokes, then the pending
+    // ones, then our eraser stroke in progress (it erases the layer itself)
+    const compose = useCallback(() => {
+        cancelAnimationFrame(timers.current.frame);
+        timers.current.frame = 0;
+        const canvas = layerRefs.current[myId];
+        if (!canvas) return;
+        const ctx = canvas.getContext("2d");
+        ctx.globalCompositeOperation = "source-over";
+        ctx.globalAlpha = 1;
+        ctx.clearRect(0, 0, W, H);
+        ctx.drawImage(sheets.saved, 0, 0);
+        for (const preview of previewsRef.current.values()) paintStroke(ctx, preview, sheets.scratch);
+        if (strokeRef.current?.tool === "eraser") paintStroke(ctx, strokeRef.current, sheets.scratch);
+    }, [W, H, myId, sheets]);
+
+    useImperativeHandle(ref, () => {
+        // Messages can come faster than frames: one repaint per frame
+        const redraw = () => {
+            if (!timers.current.frame) timers.current.frame = requestAnimationFrame(compose);
+        };
+        const repaintSaved = () => {
+            paintStrokes(sheets.saved, strokesRef.current, sheets.scratch);
+            redraw();
+        };
+        return {
+            exportImage: () => {
+                const output = document.createElement("canvas");
+                output.width = W;
+                output.height = H;
+                const context = output.getContext("2d");
+                context.fillStyle = "#fff";
+                context.fillRect(0, 0, W, H);
+                Object.values(layerRefs.current).forEach((canvas) => {
+                    if (canvas) context.drawImage(canvas, 0, 0);
+                });
+                return new Promise((resolve) => output.toBlob(resolve, "image/png"));
+            },
+            // The methods below are for a shared board.
+            // After a (re)join: the others' previews may be stale, our
+            // strokes waiting for an answer stay
+            loadStrokes: (strokes) => {
+                strokesRef.current = [...strokes];
+                for (const [key, preview] of previewsRef.current) {
+                    if (preview.authorId) previewsRef.current.delete(key);
+                }
+                repaintSaved();
+            },
+            // A saved stroke goes at the end of the list and replaces its preview
+            addStroke: (stroke, previewKey) => {
+                if (previewKey) previewsRef.current.delete(previewKey);
+                // Already there if it was saved just before a rejoin
+                if (!strokesRef.current.some((s) => s.id === stroke.id)) {
+                    strokesRef.current.push(stroke);
+                    paintStroke(sheets.saved.getContext("2d"), stroke, sheets.scratch);
+                }
+                redraw();
+            },
+            // Adds the next points of someone's stroke in progress
+            previewStroke: (key, packet) => {
+                const preview = previewsRef.current.get(key);
+                if (preview) {
+                    preview.points.push(...packet.points);
+                } else {
+                    previewsRef.current.set(key, { ...packet, points: [...packet.points] });
+                }
+                redraw();
+            },
+            dropPreview: (key) => {
+                if (previewsRef.current.delete(key)) redraw();
+            },
+            // Someone who left will never finish their stroke
+            keepPreviewsOf: (authorIds) => {
+                const present = new Set(authorIds);
+                for (const [key, preview] of previewsRef.current) {
+                    if (preview.authorId && !present.has(preview.authorId)) previewsRef.current.delete(key);
+                }
+                redraw();
+            },
+            removeStroke: (strokeId) => {
+                const before = strokesRef.current.length;
+                strokesRef.current = strokesRef.current.filter((s) => s.id !== strokeId);
+                if (strokesRef.current.length !== before) repaintSaved();
+            },
+            clearStrokes: () => {
+                strokesRef.current = [];
+                repaintSaved();
+            },
+        };
+    }, [H, W, compose, sheets]);
+
+    useEffect(() => {
+        const pending = timers.current;
+        return () => {
+            clearTimeout(pending.preview);
+            cancelAnimationFrame(pending.frame);
+        };
+    }, []);
 
     // colors
     const [hsva, setHsva] = useState({ h: 0, s: 0, v: 0, a: 1 });
@@ -89,6 +272,83 @@ const DrawingCanvas = forwardRef(function DrawingCanvas({ players, myId }, ref) 
         ];
     };
 
+    // On a shared board, a point as the server stores it: a tenth of a unit,
+    // a hundredth of pressure, at most one sheet away from the sheet
+    const point = (e) => {
+        const [x, y, p] = pos(e);
+        if (!shared) return [x, y, p];
+        return [
+            Math.round(Math.min(2 * W, Math.max(-W, x)) * 10) / 10,
+            Math.round(Math.min(2 * H, Math.max(-H, y)) * 10) / 10,
+            Math.round(p * 100) / 100,
+        ];
+    };
+
+    // Shared board: the others see the points not sent yet every 50 ms
+    const sendPreview = () => {
+        timers.current.preview = null;
+        const stroke = strokeRef.current;
+        if (!stroke) return;
+        const { points, ...fields } = stroke;
+        while (sentRef.current < points.length) {
+            const next = points.slice(sentRef.current, sentRef.current + MAX_PREVIEW_POINTS);
+            sentRef.current += next.length;
+            onStrokePreview({ ...fields, points: next });
+        }
+    };
+
+    const schedulePreview = () => {
+        if (onStrokePreview && !timers.current.preview) {
+            timers.current.preview = setTimeout(sendPreview, PREVIEW_EVERY_MS);
+        }
+    };
+
+    // The eraser has no color nor opacity, as the server wants it
+    const startStroke = (p) => {
+        strokeRef.current = tool === "eraser"
+            ? { previewId: newId(), tool, size, points: [p] }
+            : { previewId: newId(), tool, color, size, opacity, points: [p] };
+        sentRef.current = 0;
+        schedulePreview();
+    };
+
+    const trackPoint = (p) => {
+        strokeRef.current.points.push(p);
+        // The server refuses longer strokes: end this one, go on with a new one
+        if (strokeRef.current.points.length >= MAX_STROKE_POINTS) {
+            finishStroke();
+            startStroke(p);
+        }
+        schedulePreview();
+    };
+
+    const stopStroke = () => {
+        const stroke = strokeRef.current;
+        strokeRef.current = null;
+        clearTimeout(timers.current.preview);
+        timers.current.preview = null;
+        const live = liveRef.current;
+        live.getContext("2d").clearRect(0, 0, live.width, live.height);
+        return stroke;
+    };
+
+    const finishStroke = () => {
+        const stroke = stopStroke();
+        if (!stroke) return;
+        // Stays on top until the parent calls addStroke or dropPreview
+        previewsRef.current.set(stroke.previewId, stroke);
+        compose();
+        onStrokeEnd(stroke);
+    };
+
+    const dropStroke = () => {
+        const stroke = stopStroke();
+        if (!stroke) return;
+        // Takes an eraser stroke in progress off the layer
+        compose();
+        onStrokeCancel?.(stroke.previewId);
+    };
+
     const line = (a, b) => {
         const eraser = tool === "eraser";
         const ctx = (eraser ? activeCanvas() : liveRef.current).getContext("2d");
@@ -119,6 +379,10 @@ const DrawingCanvas = forwardRef(function DrawingCanvas({ players, myId }, ref) 
         last.current = null;
         const live = liveRef.current;
         live.getContext("2d").clearRect(0, 0, live.width, live.height);
+        if (shared) {
+            dropStroke();
+            return;
+        }
         undo();
     };
 
@@ -141,11 +405,18 @@ const DrawingCanvas = forwardRef(function DrawingCanvas({ players, myId }, ref) 
             return;
         }
         e.currentTarget.setPointerCapture(e.pointerId);
-        const c = activeCanvas();
-        const ctx = c.getContext("2d");
-        history.current.push({layerId: myId, imageData: ctx.getImageData(0, 0, c.width, c.height)});
-        if (history.current.length > 20) history.current.shift();
-        last.current = pos(e);
+        if (shared) {
+            // A shared board undoes through the server: no snapshot to keep
+            finishStroke();
+            last.current = point(e);
+            startStroke(last.current);
+        } else {
+            const c = activeCanvas();
+            const ctx = c.getContext("2d");
+            history.current.push({layerId: myId, imageData: ctx.getImageData(0, 0, c.width, c.height)});
+            if (history.current.length > 20) history.current.shift();
+            last.current = pos(e);
+        }
         line(last.current, last.current);
     };
 
@@ -178,9 +449,10 @@ const DrawingCanvas = forwardRef(function DrawingCanvas({ players, myId }, ref) 
         if (!last.current) return;
         const events = e.nativeEvent.getCoalescedEvents?.() ?? [];
         for (const ev of events.length ? events : [e.nativeEvent]) {
-            const p = pos(ev);
+            const p = point(ev);
             line(last.current, p);
             last.current = p;
+            if (shared) trackPoint(p);
         }
     };
 
@@ -197,6 +469,10 @@ const DrawingCanvas = forwardRef(function DrawingCanvas({ players, myId }, ref) 
         
         if (!last.current) return;
             last.current = null;
+        if (shared) {
+            finishStroke();
+            return;
+        }
         const live = liveRef.current;
         if (tool !== "eraser") {
             const ctx = activeCanvas().getContext("2d");
@@ -280,9 +556,12 @@ const DrawingCanvas = forwardRef(function DrawingCanvas({ players, myId }, ref) 
 	<div className="drawing-canvas">
 		<div className="drawing-workspace">
 			<div
-				className="drawing-viewport"
+				// DrawingPage.css forces a square with !important: an
+				// important utility (layered) wins over it for other sizes.
+				// self-start: the grid would stretch it to the sidebar's height.
+				className={W === H ? "drawing-viewport" : "drawing-viewport self-start aspect-(--sheet-ratio)!"}
 				ref={viewportRef}
-				style={{ aspectRatio: `${W} / ${H}`,
+				style={{ aspectRatio: `${W} / ${H}`, "--sheet-ratio": `${W} / ${H}`,
 						cursor: spaceHeld ? "grab" : "crosshair" }}
 				onPointerDown={onDown}
 				onPointerMove={onMove}
@@ -359,10 +638,10 @@ const DrawingCanvas = forwardRef(function DrawingCanvas({ players, myId }, ref) 
 						>
 							<img src={eraserIcon} alt="" />
 						</button>
-						<button className="drawing-tool" onClick={undo} title="Undo" aria-label="Undo">
+						<button className="drawing-tool" onClick={onUndo ?? undo} title="Undo" aria-label="Undo">
 							<img src={arrowIcon} alt="" />
 						</button>
-						<button className="drawing-tool" onClick={resetCanvas} title="Reset canvas" aria-label="Reset canvas">
+						<button className="drawing-tool" onClick={onClear ?? resetCanvas} title="Reset canvas" aria-label="Reset canvas">
 							<img src={resetIcon} alt="" />
 						</button>
 					</div>

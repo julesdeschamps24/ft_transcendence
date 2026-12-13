@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from "react-router";
 import Home from "./pages/Home.jsx";
 import GalleryPage from "./pages/GalleryPage.jsx";
 import BoardFilesPage from "./pages/BoardFilesPage.jsx";
+import BoardPage from "./pages/BoardPage.jsx";
 import ChallengePage from "./pages/ChallengePage.jsx";
 import LeaderboardPage from "./pages/LeaderboardPage.jsx";
 import NotFoundPage from "./pages/NotFoundPage.jsx";
@@ -24,6 +25,7 @@ export default function App() {
         <Routes>
           <Route index element={<Home />} />
           <Route path="gallery" element={<GalleryPage />} />
+          <Route path="boards/:boardId" element={<BoardPage />} />
           <Route path="boards/:id/files" element={<BoardFilesPage />} />
           <Route path="challenge" element={<ChallengePage />} />
           <Route path="leaderboard" element={<LeaderboardPage />} />
