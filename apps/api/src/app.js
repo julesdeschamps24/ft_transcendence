@@ -11,6 +11,7 @@ import { drawingsRouter } from "./drawings.js";
 import { friendsRouter } from "./friends.js";
 import { leaderboardRouter } from "./leaderboard.js";
 import { logger } from "./logger.js";
+import { messagesRouter } from "./messages.js";
 import { progressRouter } from "./progress.js";
 import { requireAuth } from "./requireAuth.js";
 import { avatarRouter, usersRouter } from "./users.js";
@@ -82,6 +83,9 @@ app.use("/api/leaderboard", requireAuth, leaderboardRouter);
 app.use("/api/users", requireAuth, usersRouter);
 app.use("/api/me/avatar", requireAuth, avatarRouter);
 app.use("/api/friends", requireAuth, friendsRouter);
+
+// Private messages, received live through the socket
+app.use("/api/messages", requireAuth, messagesRouter);
 
 app.use((req, res) => {
   res.status(404).json({ error: "NOT_FOUND" });
