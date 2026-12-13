@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import Avatar from "../components/Avatar.jsx";
 import { apiRequest } from "../lib/api";
 import { socket } from "../lib/socket";
+import { sortFriends } from "../lib/friends.js";
 
 const USERNAME_RULE = "3 à 30 caractères : lettres, chiffres, _ et .";
 const ADD_ERRORS = {
@@ -18,13 +19,6 @@ const primaryButton =
   "cursor-pointer rounded-xl bg-blue-600 px-4 py-2 font-semibold text-white hover:bg-blue-700 disabled:cursor-wait disabled:opacity-60";
 const smallButton =
   "cursor-pointer rounded-lg border border-gray-300 bg-white px-3 py-1 text-sm font-semibold text-gray-700 no-underline hover:bg-gray-100 disabled:cursor-wait disabled:opacity-60";
-
-// Online friends first, then by username
-function sortFriends(list) {
-  return [...list].sort(
-    (a, b) => Number(b.isOnline) - Number(a.isOnline) || a.username.localeCompare(b.username),
-  );
-}
 
 // /friends: my friends, their online status live, add and remove
 export default function FriendsPage() {
