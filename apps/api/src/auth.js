@@ -1,6 +1,7 @@
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { APIError, createAuthMiddleware } from "better-auth/api";
+import { twoFactor } from "better-auth/plugins/two-factor";
 import { username } from "better-auth/plugins/username";
 import { prisma } from "./db.js";
 import { env } from "./env.js";
@@ -23,8 +24,16 @@ export const auth = betterAuth({
       bio: { type: "string", required: false },
     },
   },
-  // Unique username: 3 to 30 letters, digits, _ or .
-  plugins: [username()],
+  plugins: [
+    // Unique username: 3 to 30 letters, digits, _ or .
+    username(),
+    // Optional 2FA with an authenticator app (TOTP, 6 digits, 30 s) and
+    // 10 single-use backup codes. Enabling and disabling ask the password.
+    // Once enabled, a password sign-in answers { twoFactorRedirect: true }
+    // and opens the session only after /two-factor/verify-totp or
+    // /two-factor/verify-backup-code.
+    twoFactor({ issuer: "ft_transcendence" }),
+  ],
   hooks: {
     // Runs before the username plugin's own checks, on every auth route.
     // Only sign-up and profile changes write user fields.

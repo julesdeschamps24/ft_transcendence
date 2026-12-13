@@ -33,6 +33,8 @@ model User {
   // its first bytes
   avatarId         String?
   avatarType       String?
+  // Set to true by the 2FA plugin once the first code from the app is valid
+  twoFactorEnabled Boolean?         @default(false)
   createdAt        DateTime         @default(now())
   updatedAt        DateTime         @updatedAt
   sessions         Session[]
@@ -49,6 +51,7 @@ model User {
   friendOf         Friendship[]     @relation("FriendOf")
   sentMessages     Message[]        @relation("SentMessages")
   receivedMessages Message[]        @relation("ReceivedMessages")
+  twoFactor        TwoFactor?
 }
 
 // One row per signed-in browser. The cookie holds the token.
@@ -294,4 +297,21 @@ model Message {
 
   @@index([senderId, recipientId, createdAt])
   @@index([recipientId, senderId, createdAt])
+}
+
+// Two-factor authentication (Better Auth twoFactor plugin), one row per
+// user. Created by /two-factor/enable, deleted by /two-factor/disable.
+model TwoFactor {
+  id                      String    @id
+  // The TOTP secret and the backup codes, both encrypted with
+  // BETTER_AUTH_SECRET: never sent back to the front
+  secret                  String
+  backupCodes             String
+  userId                  String    @unique
+  user                    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // false until the first code is valid: until then sign-in asks nothing
+  verified                Boolean?  @default(true)
+  // 10 wrong codes in a row lock the 2FA for 15 minutes
+  failedVerificationCount Int?      @default(0)
+  lockedUntil             DateTime?
 }
