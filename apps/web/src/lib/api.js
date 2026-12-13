@@ -44,3 +44,23 @@ export function uploadForm(url, formData, onProgress) {
     xhr.send(formData);
   });
 }
+
+// Used by the auth pages, Nav and the drawings page: resolves with the
+// JSON body and throws an Error named after the API's error code.
+export async function apiRequest(path, options = {}) {
+  const response = await fetch(path, {
+    credentials: "include",
+    ...options,
+    headers: {
+      ...(options.body instanceof FormData ? {} : { "Content-Type": "application/json" }),
+      ...options.headers,
+    },
+  });
+  const body = await response.json().catch(() => null);
+  if (!response.ok) {
+    const error = new Error(body?.error ?? body?.code ?? "REQUEST_FAILED");
+    error.status = response.status;
+    throw error;
+  }
+  return body;
+}

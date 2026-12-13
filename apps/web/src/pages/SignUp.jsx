@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
+import { apiRequest } from "../lib/api";
 import closeEye from "../imgs/closeEye.png";
 import openEye from "../imgs/openEye.png";
 import "./SignUp.css";
@@ -12,6 +13,8 @@ export default function SignUp() {
   const [confirmation, setConfirmation] = useState("");
   const [passwordError, setPasswordError] = useState("");
   const [hasSubmitted, setHasSubmitted] = useState(false);
+  const [requestError, setRequestError] = useState("");
+  const [usernameError, setUsernameError] = useState("");
 
   const validatePasswords = (nextPassword = password, nextConfirmation = confirmation) => {
     const error = nextConfirmation && nextPassword !== nextConfirmation
@@ -21,15 +24,53 @@ export default function SignUp() {
     return !error;
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
     setHasSubmitted(true);
+    setUsernameError("");
+    setRequestError("");
 
     if (!validatePasswords()) {
       return;
     }
-
-    navigate("/");
+    const form = new FormData(event.currentTarget);
+    const username = String(form.get("username") ?? "").trim();
+    if (!/^[A-Za-z0-9_.]{3,30}$/.test(username)) {
+      setUsernameError("Choisis un pseudo de 3 à 30 caractères : lettres, chiffres, _ ou .");
+      document.getElementById("signup-username")?.focus();
+      return;
+    }
+    try {
+      await apiRequest("/api/auth/sign-up/email", {
+        method: "POST",
+        body: JSON.stringify({
+          username,
+          email: String(form.get("email") ?? "").trim(),
+          password: form.get("password"),
+        }),
+      });
+      window.dispatchEvent(new Event("auth-changed"));
+      navigate("/signin");
+    } catch (requestErrorValue) {
+      const errorMessages = {
+        USERNAME_IS_ALREADY_TAKEN: "Ce pseudo est déjà pris. Choisis-en un autre.",
+        USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: "Un compte existe déjà avec cette adresse mail. Connecte-toi ou utilise une autre adresse.",
+        USER_ALREADY_EXISTS: "Un compte existe déjà avec cette adresse mail.",
+        USERNAME_REQUIRED: "Saisis un pseudo pour créer ton compte.",
+        INVALID_USERNAME: "Le pseudo doit contenir entre 3 et 30 caractères : lettres, chiffres, _ ou .",
+        PASSWORD_TOO_SHORT: "Ton mot de passe est trop court : utilise au moins 8 caractères.",
+        PASSWORD_TOO_LONG: "Ton mot de passe est trop long : limite-le à 128 caractères.",
+        INVALID_EMAIL: "Cette adresse mail semble incorrecte. Vérifie qu'elle contient bien un nom, @, puis un domaine.",
+        RATE_LIMITED: "Trop de tentatives d'inscription. Patiente quelques instants puis réessaie.",
+        TOO_MANY_REQUESTS: "Trop de tentatives d'inscription. Patiente quelques instants puis réessaie.",
+        DB_UNAVAILABLE: "Le service est temporairement indisponible. Réessaie dans quelques instants.",
+        INTERNAL_ERROR: "Une erreur serveur empêche la création du compte. Réessaie dans quelques instants.",
+      };
+      setRequestError(
+        errorMessages[requestErrorValue.message]
+          ?? "Impossible de créer ton compte pour le moment. Vérifie ton pseudo, ton adresse mail et ta connexion, puis réessaie.",
+      );
+    }
   };
 
   return (
@@ -39,7 +80,23 @@ export default function SignUp() {
         <h1>Inscription</h1>
 
         <label htmlFor="signup-username">Pseudo</label>
-        <input id="signup-username" name="username" type="text" autoComplete="username" required />
+        <input
+          id="signup-username"
+          name="username"
+          type="text"
+          autoComplete="username"
+          minLength={3}
+          maxLength={30}
+          pattern="[A-Za-z0-9_.]{3,30}"
+          aria-invalid={Boolean(usernameError)}
+          aria-describedby={usernameError ? "signup-username-error" : undefined}
+          required
+        />
+        {usernameError && (
+          <p id="signup-username-error" className="field-error" role="alert">
+            {usernameError}
+          </p>
+        )}
 
         <label htmlFor="signup-email">Mail</label>
         <input id="signup-email" name="email" type="email" autoComplete="email" required />
@@ -51,6 +108,8 @@ export default function SignUp() {
             name="password"
             type={isPasswordVisible ? "text" : "password"}
             autoComplete="new-password"
+            minLength={8}
+            maxLength={128}
             required
             value={password}
             onChange={(event) => {
@@ -78,6 +137,8 @@ export default function SignUp() {
             name="confirmPassword"
             type={isConfirmationVisible ? "text" : "password"}
             autoComplete="new-password"
+            minLength={8}
+            maxLength={128}
             required
             value={confirmation}
             aria-invalid={hasSubmitted && Boolean(passwordError)}
@@ -108,6 +169,7 @@ export default function SignUp() {
             {passwordError}
           </p>
         )}
+        {requestError && <p className="auth-error" role="alert">{requestError}</p>}
 
         <button type="submit">Créer mon compte</button>
         <p className="auth-switch">

@@ -7,6 +7,74 @@
   background: #f7f7f8;
 }
 
+.drawing-page-content {
+  display: flex;
+  width: min(1180px, 100%);
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+
+.multiplayer-drawing-title {
+  margin: 0;
+  color: #4b5563;
+  font-family: "Caveat", cursive;
+  font-size: clamp(32px, 5vw, 46px);
+}
+
+.drawing-publish {
+  width: min(820px, 100%);
+  padding: 14px 18px;
+  box-sizing: border-box;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 5px 16px rgb(15 23 42 / 7%);
+}
+
+.drawing-publish label {
+  display: block;
+  margin-bottom: 7px;
+  color: #4b5563;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.drawing-publish-row {
+  display: flex;
+  gap: 10px;
+}
+
+.drawing-publish input {
+  min-width: 0;
+  flex: 1;
+  padding: 10px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font: inherit;
+}
+
+.drawing-publish button {
+  padding: 10px 20px;
+  border: 0;
+  border-radius: 8px;
+  background: #2563eb;
+  color: #fff;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.drawing-publish button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.drawing-publish p {
+  margin: 8px 0 0;
+  color: #4b5563;
+  font-size: 14px;
+}
+
 .drawing-canvas {
   display: flex;
   flex-direction: column;
@@ -89,8 +157,7 @@
   width: min(820px, 100%);
   height: auto;
   min-height: 0;
-  aspect-ratio: auto !important;
-  min-height: 320px;
+  aspect-ratio: 1 / 1 !important;
   overflow: hidden;
   border: 1px solid #d1d5db;
   border-radius: 4px;
@@ -273,7 +340,6 @@
 
   .drawing-viewport {
     width: 100%;
-    min-height: 480px;
   }
 
   .drawing-sidebar {

@@ -1,0 +1,176 @@
+import { useCallback, useEffect, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router";
+import { apiRequest } from "../lib/api";
+import { socket } from "../lib/socket";
+import "./LobbyPage.css";
+
+function playerName(player) {
+  return player.displayUsername ?? player.username;
+}
+
+export default function LobbyPage() {
+  const { boardId } = useParams();
+  const navigate = useNavigate();
+  const [board, setBoard] = useState(null);
+  const [players, setPlayers] = useState([]);
+  const [presenceReceived, setPresenceReceived] = useState(false);
+  const [error, setError] = useState("");
+  const [isStarting, setIsStarting] = useState(false);
+
+  const joinRealtimeBoard = useCallback(async () => {
+    try {
+      const result = await socket.timeout(5000).emitWithAck("board:join", { boardId });
+      if (result.error) {
+        setError("Impossible de rejoindre ce salon. Vérifie que le salon existe et que tu en es membre.");
+      }
+    } catch {
+      setError("Connexion au salon impossible. Vérifie que le serveur fonctionne puis réessaie.");
+    }
+  }, [boardId]);
+
+  useEffect(() => {
+    let active = true;
+    apiRequest(`/api/boards/${boardId}`)
+      .then(({ board: loadedBoard }) => {
+        if (!active) return;
+        setBoard(loadedBoard);
+        setPlayers(loadedBoard.members.map((member) => member.user));
+        if (loadedBoard.startedAt) navigate(`/draw/${boardId}`, { replace: true });
+      })
+      .catch(() => {
+        if (active) setError("Ce salon est introuvable ou tu n'as pas accès à celui-ci.");
+      });
+
+    const handlePresence = (payload) => {
+      if (payload.boardId === boardId) {
+        setPlayers(payload.users);
+        setPresenceReceived(true);
+      }
+    };
+    const handleStarted = (payload) => {
+      if (payload.boardId === boardId) navigate(`/draw/${boardId}`);
+    };
+    const handleConnectError = () => {
+      setError("Connexion temps réel impossible. Recharge la page ou vérifie que l'API est démarrée.");
+    };
+    let joinedOnConnection = false;
+    const handleConnect = () => {
+      joinedOnConnection = true;
+      joinRealtimeBoard();
+    };
+
+    socket.on("board:presence", handlePresence);
+    socket.on("game:started", handleStarted);
+    socket.on("connect", handleConnect);
+    socket.on("connect_error", handleConnectError);
+    socket.connect();
+    if (socket.connected) {
+      queueMicrotask(() => {
+        if (active && !joinedOnConnection) handleConnect();
+      });
+    }
+
+    return () => {
+      active = false;
+      socket.off("board:presence", handlePresence);
+      socket.off("game:started", handleStarted);
+      socket.off("connect", handleConnect);
+      socket.off("connect_error", handleConnectError);
+      socket.emit("board:leave");
+      socket.disconnect();
+    };
+  }, [boardId, joinRealtimeBoard, navigate]);
+
+  const startGame = async () => {
+    setIsStarting(true);
+    setError("");
+    try {
+      const result = await socket.timeout(5000).emitWithAck("game:start");
+      const messages = {
+        NOT_ENOUGH_PLAYERS: "Il faut au moins 2 joueurs connectés pour commencer.",
+        NOT_OWNER: "Seul le créateur du salon peut lancer la partie.",
+        GAME_ALREADY_STARTED: "Cette partie a déjà commencé.",
+      };
+      if (result.error) {
+        setError(messages[result.error] ?? "Impossible de lancer la partie. Réessaie.");
+      }
+    } catch {
+      setError("Le serveur ne répond pas. Vérifie la connexion puis réessaie.");
+    } finally {
+      setIsStarting(false);
+    }
+  };
+
+  const copyCode = async () => {
+    try {
+      await navigator.clipboard.writeText(board.code);
+    } catch {
+      setError("Impossible de copier le code. Sélectionne-le et copie-le manuellement.");
+    }
+  };
+
+  const onlineCount = presenceReceived ? players.length : 0;
+
+  return (
+    <main className="lobby-page">
+      <section className="lobby-card">
+        <p className="lobby-kicker">Salon multijoueur</p>
+        <h1>{board?.title ?? "Chargement du salon..."}</h1>
+        {board?.code && (
+          <div className="lobby-invite">
+            <span>Code à partager</span>
+            <strong>{board.code}</strong>
+            <button type="button" onClick={copyCode}>Copier le code</button>
+          </div>
+        )}
+        {board && (
+          <>
+            <p className="lobby-count">
+              {onlineCount} / {board.maxPlayers} joueurs connectés
+            </p>
+            <div className="lobby-players" aria-label="Joueurs connectés">
+              {players.map((player) => (
+                <article className="lobby-player" key={player.id}>
+                  {player.image
+                    ? <img src={player.image} alt="" />
+                    : <span className="lobby-player-placeholder" aria-hidden="true">{playerName(player).slice(0, 1).toUpperCase()}</span>}
+                  <strong>{playerName(player)}</strong>
+                  {player.id === board.ownerId && <small>Créateur</small>}
+                </article>
+              ))}
+              {Array.from({ length: Math.max(0, Math.min(board.maxPlayers, 8) - players.length) }, (_, index) => (
+                <article className="lobby-player lobby-player--empty" key={`empty-${index}`}>
+                  <span className="lobby-player-placeholder" aria-hidden="true">?</span>
+                  <strong>En attente...</strong>
+                </article>
+              ))}
+            </div>
+            <p className="lobby-waiting">
+              {onlineCount < 2 ? "En attente d'au moins un autre joueur..." : "Le salon est prêt ! Le créateur peut lancer la partie."}
+            </p>
+            {/* A new tab: leaving this page would take the player out of the salon */}
+            <Link
+              className="lobby-files-link"
+              to={`/boards/${board.id}/files`}
+              target="_blank"
+              rel="noopener"
+            >
+              Fichiers du salon
+            </Link>
+            {Boolean(board.code) && (
+              <button
+                className="lobby-start"
+                type="button"
+                disabled={onlineCount < 2 || isStarting}
+                onClick={startGame}
+              >
+                {isStarting ? "Démarrage..." : "Lancer la partie"}
+              </button>
+            )}
+          </>
+        )}
+        {error && <p className="lobby-page-error" role="alert">{error}</p>}
+      </section>
+    </main>
+  );
+}

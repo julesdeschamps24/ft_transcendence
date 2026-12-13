@@ -90,17 +90,28 @@ async function challengeOf(day) {
   }
 }
 
-const withDrawing = { drawing: { include: { author: publicUser } } };
+// The entry's drawing with its author and its votes, as the gallery sends it
+function withDrawing(userId) {
+  return {
+    drawing: {
+      include: {
+        author: publicUser,
+        _count: { select: { votes: true } },
+        votes: { where: { userId }, select: { userId: true } },
+      },
+    },
+  };
+}
 
 // What the front gets: the day as "2026-11-12", and the drawing with the
 // address of its image
-function entryJson(entry) {
+function entryJson(entry, userId) {
   return {
     id: entry.id,
     day: fromDate(entry.day),
     points: entry.points,
     createdAt: entry.createdAt,
-    drawing: drawingJson(entry.drawing),
+    drawing: drawingJson(entry.drawing, userId),
   };
 }
 
@@ -118,22 +129,22 @@ challengesRouter.get("/today", async (req, res) => {
       where: { day },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       take: SHOWN_ENTRIES,
-      include: withDrawing,
+      include: withDrawing(req.user.id),
     }),
     prisma.challengeEntry.count({ where: { day } }),
     prisma.challengeEntry.findUnique({
       where: { userId_day: { userId: req.user.id, day } },
-      include: withDrawing,
+      include: withDrawing(req.user.id),
     }),
     entryDays(req.user.id),
   ]);
   const streak = currentStreak(days, today);
   res.json({
     challenge: { day: today, theme: challenge.theme, endsAt: dayEnd(today) },
-    myEntry: myEntry && entryJson(myEntry),
+    myEntry: myEntry && entryJson(myEntry, req.user.id),
     myStreak: streak,
     myPoints: myEntry ? myEntry.points : entryPoints(streak + 1),
-    entries: entries.map(entryJson),
+    entries: entries.map((entry) => entryJson(entry, req.user.id)),
     total,
   });
 });
@@ -155,9 +166,10 @@ challengesRouter.post(
     }
     const drawing = await prisma.drawing.findUnique({
       where: { id: req.body.drawingId },
-      select: { authorId: true, createdAt: true },
+      select: { authorId: true, createdAt: true, published: true },
     });
-    if (!drawing) {
+    // A multiplayer drawing stays hidden until its round is published
+    if (!drawing || !drawing.published) {
       return res.status(404).json({ error: "DRAWING_NOT_FOUND" });
     }
     if (drawing.authorId !== req.user.id) {
@@ -179,7 +191,7 @@ challengesRouter.post(
           drawingId: req.body.drawingId,
           points: entryPoints(streak),
         },
-        include: withDrawing,
+        include: withDrawing(req.user.id),
       });
     } catch (err) {
       // P2002: an entry today already, maybe sent from another tab
@@ -193,6 +205,10 @@ challengesRouter.post(
       throw err;
     }
     const newBadges = await awardBadgesAfter(req);
-    res.status(201).json({ entry: entryJson(entry), streak, newBadges });
+    res.status(201).json({
+      entry: entryJson(entry, req.user.id),
+      streak,
+      newBadges,
+    });
   },
 );

@@ -1,0 +1,109 @@
+.results-page {
+  min-height: 65vh;
+  padding: 38px 24px 64px;
+  box-sizing: border-box;
+  background: #f7f7f8;
+}
+
+.results-content {
+  width: min(1120px, 100%);
+  margin: 0 auto;
+  text-align: center;
+}
+
+.results-kicker {
+  margin: 0;
+  color: #9ca3af;
+  font-family: "Caveat", cursive;
+  font-size: 25px;
+}
+
+.results-content h1 {
+  margin: 0 0 8px;
+  color: #4b5563;
+  font-family: "Caveat", cursive;
+  font-size: clamp(38px, 6vw, 58px);
+}
+
+.results-progress {
+  margin: 0 0 26px;
+  color: #6b7280;
+}
+
+.results-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 20px;
+}
+
+.result-card {
+  overflow: hidden;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 8px 18px rgb(15 23 42 / 7%);
+  text-align: left;
+}
+
+.result-card > img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-bottom: 1px solid #e5e7eb;
+  background: #fff;
+  object-fit: cover;
+}
+
+.result-card > div {
+  padding: 12px 16px;
+}
+
+.result-card h2 {
+  overflow: hidden;
+  margin: 0;
+  color: #374151;
+  font-family: "Caveat", cursive;
+  font-size: 25px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.result-card p {
+  margin: 2px 0 0;
+  color: #6b7280;
+  font-size: 14px;
+}
+
+.results-waiting {
+  margin: 24px 0 0;
+  color: #6b7280;
+}
+
+.results-error {
+  margin: 14px 0;
+  color: #b91c1c;
+}
+
+.results-publish {
+  margin-top: 28px;
+  padding: 13px 22px;
+  border: 0;
+  border-radius: 10px;
+  background: #2563eb;
+  box-shadow: 4px 5px 0 #bfdbfe;
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+}
+
+.results-publish:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+@media (max-width: 520px) {
+  .results-page {
+    padding: 28px 16px 48px;
+  }
+}

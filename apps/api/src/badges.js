@@ -19,7 +19,9 @@ export const BADGES = [
 // Everything the badges and the progress page count, for one user
 export async function userStats(userId) {
   const [drawings, days, sum] = await Promise.all([
-    prisma.drawing.count({ where: { authorId: userId } }),
+    // Only the gallery's: a multiplayer drawing counts once its round is
+    // published
+    prisma.drawing.count({ where: { authorId: userId, published: true } }),
     entryDays(userId),
     prisma.challengeEntry.aggregate({
       where: { userId },

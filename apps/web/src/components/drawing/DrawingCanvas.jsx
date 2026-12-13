@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { Colorful, hsvaToHex } from "@uiw/react-color";
 import resetIcon from "../../imgs/reset.png";
 import penIcon from "../../imgs/stylo.png";
@@ -7,9 +7,9 @@ import eraserIcon from "../../imgs/effaceur.png";
 import opacityIcon from "../../imgs/opacite.png";
 import sizeDraw from "../../imgs/size.png";
 
-export default function DrawingCanvas({ players, myId }) {
+const DrawingCanvas = forwardRef(function DrawingCanvas({ players, myId }, ref) {
     // dimensions, player layers
-    const W = 540, H = 675;
+    const W = 540, H = 540;
     const stageRef = useRef(null);
     const layerRefs =  useRef({});
     const activeCanvas = () => layerRefs.current[myId];
@@ -34,6 +34,21 @@ export default function DrawingCanvas({ players, myId }) {
     const [size, setSize] = useState(4);
     const [opacity, setOpacity] = useState(1);
     const liveRef = useRef(null);
+
+    useImperativeHandle(ref, () => ({
+        exportImage: () => {
+            const output = document.createElement("canvas");
+            output.width = W;
+            output.height = H;
+            const context = output.getContext("2d");
+            context.fillStyle = "#fff";
+            context.fillRect(0, 0, W, H);
+            Object.values(layerRefs.current).forEach((canvas) => {
+                if (canvas) context.drawImage(canvas, 0, 0);
+            });
+            return new Promise((resolve) => output.toBlob(resolve, "image/png"));
+        },
+    }), [H, W]);
 
     // colors
     const [hsva, setHsva] = useState({ h: 0, s: 0, v: 0, a: 1 });
@@ -95,8 +110,8 @@ export default function DrawingCanvas({ players, myId }) {
             dist: Math.max(1, Math.hypot(b.x - a.x, b.y - a.y)),
             mx: (a.x + b.x) / 2 - r.left,
             my: (a.y + b.y) / 2 - r.top,
-        }
-    }
+        };
+    };
 
     const cancelStroke = () => {
         if (!last.current)
@@ -105,7 +120,7 @@ export default function DrawingCanvas({ players, myId }) {
         const live = liveRef.current;
         live.getContext("2d").clearRect(0, 0, live.width, live.height);
         undo();
-    }
+    };
 
     const onDown = (e) => {
         if (e.pointerType === "touch") {
@@ -372,4 +387,6 @@ export default function DrawingCanvas({ players, myId }) {
 		</div>
 	</div>
 	);
-}
+});
+
+export default DrawingCanvas;

@@ -6,20 +6,20 @@ Il faut être connecté pour tout ça : voir [docs/auth.md](auth.md). Le cookie 
 
 ## Les tableaux
 
-Un tableau a un titre, un créateur et des membres. On le rejoint avec un code d'invitation de 8 caractères, que seul le créateur voit et peut changer. Le code invite, mais c'est être membre qui donne l'accès : changer le code ne retire personne.
+Un tableau a un titre, un créateur et des membres. On le rejoint avec un code d'invitation de 8 caractères, que seul le créateur voit et peut changer. Les salons de jeu ont aussi une capacité (2 à 8 joueurs) et un mot de passe facultatif, stocké haché. Une partie ne démarre que si au moins deux membres sont connectés ; après le démarrage, aucun nouveau joueur ne peut rejoindre.
 
 | Action                       | Requête                                     | Réponse                                         |
 | ---------------------------- | ------------------------------------------- | ----------------------------------------------- |
 | Mes tableaux                 | `GET /api/boards`                           | 200 `{ boards }`, le dernier rejoint en premier |
-| Créer                        | `POST /api/boards` `{ title }`              | 201 `{ board }`, avec le code                   |
-| Rejoindre                    | `POST /api/boards/join` `{ code }`          | 200 `{ board: { id, title } }`                  |
+| Créer                        | `POST /api/boards` `{ title, maxPlayers?, password? }` | 201 `{ board }`, avec le code           |
+| Rejoindre                    | `POST /api/boards/join` `{ code, password? }` | 200 `{ board: { id, title } }`                |
 | Détail et membres            | `GET /api/boards/:id`                       | 200 `{ board }`, avec `members`                 |
 | Nouveau code (créateur)      | `POST /api/boards/:id/code`                 | 200 `{ code }`, l'ancien ne marche plus         |
 | Retirer un membre (créateur) | `DELETE /api/boards/:id/members/:userId`    | 204                                             |
 | Quitter le tableau           | `DELETE /api/boards/:id/members/:monUserId` | 204                                             |
 | Supprimer (créateur)         | `DELETE /api/boards/:id`                    | 204                                             |
 
-`board` contient `id`, `title`, `code` (seulement pour le créateur), `ownerId`, `owner`, `createdAt`, `updatedAt`. Le détail ajoute `members`, le premier arrivé en premier :
+`board` contient `id`, `title`, `code` (seulement pour le créateur), `ownerId`, `owner`, `maxPlayers`, `startedAt`, `participants`, `createdAt`, `updatedAt`. Le détail ajoute `members`, le premier arrivé en premier :
 
 ```json
 {
@@ -37,6 +37,8 @@ Un tableau a un titre, un créateur et des membres. On le rejoint avec un code d
 
 - Titre : 1 à 100 caractères, espaces autour retirés.
 - Code : majuscules ou minuscules, espaces et tirets acceptés (`4me8-2he5` marche). Pas de `0`, `O`, `1`, `I` ni `L`, pour qu'il se lise à voix haute.
+- `maxPlayers` : de 2 à 8 (8 par défaut). Le serveur refuse les salons pleins.
+- Un salon protégé nécessite le mot de passe lors de la première adhésion. Le serveur stocke uniquement son hash.
 - Rejoindre un tableau dont on est déjà membre ne change rien et renvoie la même réponse.
 - Le créateur ne peut pas quitter son tableau : il le supprime.
 - Retirer un membre ou supprimer le tableau ferme aussi ses onglets ouverts dessus (voir `board:kicked`).
@@ -47,8 +49,11 @@ Un tableau a un titre, un créateur et des membres. On le rejoint avec un code d
 | 400    | `OWNER_CANNOT_LEAVE` | Le créateur essaie de quitter son tableau                                                     |
 | 401    | `UNAUTHENTICATED`    | Pas connecté                                                                                  |
 | 403    | `NOT_OWNER`          | Action réservée au créateur                                                                   |
+| 403    | `INVALID_ROOM_PASSWORD` | Mot de passe du salon incorrect                                                            |
 | 404    | `BOARD_NOT_FOUND`    | Le tableau n'existe pas, ou vous n'en êtes pas membre (même réponse exprès), ou code inconnu. |
 | 404    | `MEMBER_NOT_FOUND`   | La personne à retirer n'est pas membre                                                        |
+| 409    | `BOARD_FULL`         | Le salon a atteint sa capacité                                                               |
+| 409    | `GAME_ALREADY_STARTED` | La partie a déjà commencé                                                                   |
 | 429    | `TOO_MANY_ATTEMPTS`  | 10 codes faux en 15 minutes. Les codes justes ne comptent pas.                                |
 
 ## Se connecter au temps réel
@@ -112,6 +117,20 @@ Le serveur envoie aussi :
 | `board:kicked`   | `{ boardId, reason }` | `MEMBER_REMOVED` (retiré, ou parti depuis un autre onglet) ou `BOARD_DELETED`. L'onglet n'est plus dans le tableau : quittez la page. |
 
 Chaque `user` a la forme `{ id, username, displayUsername, image }`.
+
+## Lancer une partie multijoueur
+
+Le créateur lance le jeu depuis le salon. Le serveur vérifie qu'au moins deux membres distincts sont connectés, puis enregistre la liste des participants et envoie l'événement à tout le monde :
+
+```js
+const result = await socket.timeout(5000).emitWithAck("game:start");
+// { participants: [userId, ...] } ou { error }
+socket.on("game:started", ({ boardId, participants }) => {
+  // Tous les clients du salon passent à l'écran de dessin
+});
+```
+
+Le client termine son dessin via `POST /api/drawings/rounds/:boardId/submission` (formulaire `title` et `image`). Les résultats sont visibles aux membres avec `GET /api/drawings/rounds/:boardId/submissions`. Quand chaque participant a envoyé son dessin, un membre peut appeler `POST /api/drawings/rounds/:boardId/publish` pour les publier ensemble.
 
 ## La feuille et les traits
 
@@ -251,7 +270,9 @@ Réponses de `emitWithAck` en cas d'échec : `{ error }`.
 | `RATE_LIMITED`     | Plus de 10 écritures en une seconde                                                     |
 | `BOARD_FULL`       | Le tableau a atteint 10 000 traits ou 200 000 points                                    |
 | `NOTHING_TO_UNDO`  | Aucun trait à vous sur ce tableau                                                       |
-| `NOT_OWNER`        | `board:clear` par quelqu'un d'autre que le créateur                                     |
+| `NOT_OWNER`        | `board:clear` ou `game:start` par quelqu'un d'autre que le créateur                     |
+| `NOT_ENOUGH_PLAYERS` | `game:start` avec moins de deux membres connectés                                    |
+| `GAME_ALREADY_STARTED` | `game:start` après le début de la partie                                           |
 | `INTERNAL_ERROR`   | Problème côté serveur, réessayez                                                        |
 
 Affichez un message en français par `error`, comme pour l'auth.
