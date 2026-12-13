@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
+import GitHubButton from "../components/GitHubButton.jsx";
 import { apiRequest } from "../lib/api";
 import closeEye from "../imgs/closeEye.png";
 import openEye from "../imgs/openEye.png";
@@ -7,24 +8,42 @@ import "./SignIn.css";
 
 export default function SignIn() {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [error, setError] = useState("");
+  // Back from GitHub after a failed sign-in: /signin?error=oauth, plus
+  // Better Auth's own code as a second error value
+  const oauthErrors = params.getAll("error");
+  const oauthError = oauthErrors.includes("account_not_linked")
+    ? "Un compte existe déjà avec l'adresse mail de ce compte GitHub : connecte-toi avec ton mot de passe."
+    : oauthErrors.length > 0
+      ? "La connexion avec GitHub a échoué. Réessaie ou utilise ton adresse mail."
+      : "";
 
   const handleSubmit = async (event) => {
     event.preventDefault();
     setError("");
     const form = new FormData(event.currentTarget);
     try {
-      await apiRequest("/api/auth/sign-in/email", {
+      const result = await apiRequest("/api/auth/sign-in/email", {
         method: "POST",
         body: JSON.stringify({
           email: form.get("email"),
           password: form.get("password"),
         }),
       });
+      // The account has 2FA: no session yet, the code page finishes the sign-in
+      if (result?.twoFactorRedirect) {
+        navigate("/signin/2fa");
+        return;
+      }
       window.dispatchEvent(new Event("auth-changed"));
       navigate("/");
     } catch (requestError) {
+      if (requestError.status === 429) {
+        setError("Trop de tentatives de connexion. Patiente quelques instants puis réessaie.");
+        return;
+      }
       const errorMessages = {
         INVALID_EMAIL_OR_PASSWORD: "Adresse mail ou mot de passe incorrect. Vérifie les deux informations puis réessaie.",
         INVALID_EMAIL: "Cette adresse mail semble incorrecte. Vérifie qu'elle contient bien un nom, @, puis un domaine.",
@@ -68,7 +87,8 @@ export default function SignIn() {
         </div>
 
         <button type="submit">Se connecter</button>
-        {error && <p className="auth-error" role="alert">{error}</p>}
+        {(error || oauthError) && <p className="auth-error" role="alert">{error || oauthError}</p>}
+        <GitHubButton />
         <p className="auth-switch">
           Pas encore de compte ? <Link to="/signup">S&apos;inscrire</Link>
         </p>

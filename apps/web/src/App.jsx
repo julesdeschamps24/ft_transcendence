@@ -9,6 +9,7 @@ import PrivacyPage from "./pages/PrivacyPage.jsx";
 import TermsPage from "./pages/TermsPage.jsx";
 import SignIn from "./pages/SignIn.jsx";
 import SignUp from "./pages/SignUp.jsx";
+import TwoFactorPage from "./pages/TwoFactorPage.jsx";
 import Nav from "./components/Nav.jsx";
 import Footer from "./components/Footer.jsx";
 import DrawingPage from "./pages/DrawingPage";
@@ -29,6 +30,7 @@ export default function App() {
           <Route path="privacy" element={<PrivacyPage />} />
           <Route path="terms" element={<TermsPage />} />
           <Route path="signin" element={<SignIn />} />
+          <Route path="signin/2fa" element={<TwoFactorPage />} />
           <Route path="signup" element={<SignUp />} />
           <Route path="drawings" element={<Navigate to="/gallery" replace />} />
           <Route path="lobby/:boardId" element={<LobbyPage />} />
