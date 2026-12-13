@@ -24,7 +24,15 @@ model User {
   username         String           @unique
   // The username as typed, with its capital letters
   displayUsername  String?
+  // Where the front loads the avatar: /api/users/<id>/avatar?v=<avatarId>,
+  // or null for the default avatar. Set by the avatar routes only.
   image            String?
+  // Shown on the profile, 160 characters at most (checked in src/auth.js)
+  bio              String?
+  // The avatar file in the uploads folder (a uuid) and its type, found from
+  // its first bytes
+  avatarId         String?
+  avatarType       String?
   createdAt        DateTime         @default(now())
   updatedAt        DateTime         @updatedAt
   sessions         Session[]
@@ -37,6 +45,8 @@ model User {
   boardFiles       BoardFile[]
   challengeEntries ChallengeEntry[]
   badges           UserBadge[]
+  friends          Friendship[]     @relation("Friends")
+  friendOf         Friendship[]     @relation("FriendOf")
 }
 
 // One row per signed-in browser. The cookie holds the token.
@@ -253,4 +263,17 @@ model UserBadge {
   unlockedAt DateTime @default(now())
 
   @@id([userId, badge])
+}
+
+// Friends. Adding someone is immediate and both ways: two rows, one per
+// direction, so "my friends" is a single lookup on userId.
+model Friendship {
+  userId    String
+  user      User     @relation("Friends", fields: [userId], references: [id], onDelete: Cascade)
+  friendId  String
+  friend    User     @relation("FriendOf", fields: [friendId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([userId, friendId])
+  @@index([friendId])
 }
