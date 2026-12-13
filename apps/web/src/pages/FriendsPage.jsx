@@ -86,7 +86,10 @@ export default function FriendsPage() {
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-8">
-      <h1 className="m-0 font-hand text-5xl text-gray-300">Amis</h1>
+      <header className="text-center">
+        <p className="m-0 font-hand text-[28px] text-gray-400">Amis</p>
+        <h1 className="m-0 font-hand text-[clamp(36px,6vw,56px)] text-gray-600">Tes amis</h1>
+      </header>
       <AddFriendForm onAdded={added} />
       <section className={card} aria-labelledby="friends-title">
         <h2 id="friends-title" className="m-0 mb-4 font-hand text-3xl text-gray-700">

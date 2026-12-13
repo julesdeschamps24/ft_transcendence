@@ -138,7 +138,10 @@ export default function MessagesPage() {
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-6">
-      <h1 className="m-0 font-hand text-5xl text-gray-300">Messages</h1>
+      <header className="text-center">
+        <p className="m-0 font-hand text-[28px] text-gray-400">Messages</p>
+        <h1 className="m-0 font-hand text-[clamp(36px,6vw,56px)] text-gray-600">Tes discussions</h1>
+      </header>
       <div className={`${card} flex h-[70vh] min-h-[420px] overflow-hidden`}>
         <aside
           aria-label="Mes amis"
