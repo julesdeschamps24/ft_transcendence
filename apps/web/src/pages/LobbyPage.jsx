@@ -32,8 +32,10 @@ export default function LobbyPage() {
 
   useEffect(() => {
     let active = true;
+    let presenceSeen = false;
     const handlePresence = (payload) => {
       if (payload.boardId === boardId) {
+        presenceSeen = true;
         setPlayers(payload.users);
         setPresenceReceived(true);
       }
@@ -69,7 +71,9 @@ export default function LobbyPage() {
         .then(({ board: loadedBoard }) => {
           if (!active) return;
           setBoard(loadedBoard);
-          setPlayers(loadedBoard.members.map((member) => member.user));
+          // The live presence may have come first: all the members, offline
+          // ones included, would then replace who is really connected
+          if (!presenceSeen) setPlayers(loadedBoard.members.map((member) => member.user));
           if (loadedBoard.startedAt) navigate(`/draw/${boardId}`, { replace: true });
         })
         .catch(() => {
