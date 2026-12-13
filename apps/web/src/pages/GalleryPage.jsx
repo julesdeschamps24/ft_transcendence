@@ -148,7 +148,7 @@ export default function GalleryPage() {
         <p className="gallery-kicker">Galerie</p>
         <h1>Les dessins de tout le monde</h1>
         <p className="gallery-empty">
-          <Link to="/signin">Connectez-vous</Link> pour voir et publier des
+          <Link to="/signin">Connecte-toi</Link> pour voir et publier des
           dessins.
         </p>
       </main>
@@ -193,7 +193,7 @@ export default function GalleryPage() {
         <p className="gallery-empty">
           {filtered
             ? "Aucun dessin ne correspond à cette recherche."
-            : "Aucun dessin publié pour l'instant. Soyez le premier !"}
+            : "Aucun dessin publié pour l'instant. Sois le premier !"}
         </p>
       ) : (
         <ul className="gallery-grid" aria-busy={searching}>
@@ -237,11 +237,11 @@ function PublishForm({ onPublished }) {
     event.preventDefault();
     const trimmed = title.trim();
     if (!trimmed) {
-      setError("Donnez un titre à votre dessin.");
+      setError("Donne un titre à ton dessin.");
       return;
     }
     if (!file) {
-      setError("Choisissez une image.");
+      setError("Choisis une image.");
       return;
     }
     const form = new FormData();

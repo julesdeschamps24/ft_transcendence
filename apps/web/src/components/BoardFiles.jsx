@@ -85,7 +85,7 @@ function AttachForm({ boardId, onAttached }) {
   async function handleSubmit(event) {
     event.preventDefault();
     if (!file) {
-      setError("Choisissez un fichier.");
+      setError("Choisis un fichier.");
       return;
     }
     const form = new FormData();

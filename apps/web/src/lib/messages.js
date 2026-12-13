@@ -1,19 +1,19 @@
 // What to tell the user for each error code of the API, in French.
 // The API's own messages are in English and meant for developers.
 const MESSAGES = {
-  VALIDATION_ERROR: "Vérifiez les champs du formulaire.",
-  UNAUTHENTICATED: "Connectez-vous pour continuer.",
+  VALIDATION_ERROR: "Vérifie les champs du formulaire.",
+  UNAUTHENTICATED: "Connecte-toi pour continuer.",
   FILE_TOO_LARGE: "Ce fichier est trop lourd.",
   UNSUPPORTED_FILE_TYPE: "Ce type de fichier n'est pas accepté.",
-  TOO_MANY_UPLOADS: "Trop d'envois pour cette heure, réessayez plus tard.",
+  TOO_MANY_UPLOADS: "Trop d'envois pour cette heure, réessaie plus tard.",
   NOT_AUTHOR: "Seul l'auteur peut supprimer ce dessin.",
-  NOT_ALLOWED: "Vous ne pouvez pas supprimer ce fichier.",
-  BOARD_NOT_FOUND: "Ce tableau n'existe pas, ou vous n'en êtes pas membre.",
+  NOT_ALLOWED: "Tu ne peux pas supprimer ce fichier.",
+  BOARD_NOT_FOUND: "Ce tableau n'existe pas, ou tu n'en es pas membre.",
   DRAWING_NOT_FOUND: "Ce dessin n'existe plus.",
   FILE_NOT_FOUND: "Ce fichier n'existe plus.",
-  ALREADY_ENTERED: "Vous avez déjà participé au défi d'aujourd'hui.",
+  ALREADY_ENTERED: "Tu as déjà participé au défi d'aujourd'hui.",
   CHALLENGE_CLOSED:
-    "Ce défi est terminé. Rechargez la page pour voir celui d'aujourd'hui.",
+    "Ce défi est terminé. Recharge la page pour voir celui d'aujourd'hui.",
   DRAWING_NOT_TODAY: "Ce dessin n'a pas été publié aujourd'hui.",
 };
 
@@ -26,7 +26,7 @@ export function errorMessage({ status, body }) {
   if (status === 413) {
     return MESSAGES.FILE_TOO_LARGE;
   }
-  return "Une erreur est survenue, réessayez.";
+  return "Une erreur est survenue, réessaie.";
 }
 
 export const NETWORK_ERROR = "Impossible de joindre le serveur.";

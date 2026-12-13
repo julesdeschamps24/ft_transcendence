@@ -61,10 +61,10 @@ export default function SignIn() {
   return (
     <section className="auth-page">
       <form className="auth-card" onSubmit={handleSubmit}>
-        <p className="auth-kicker">Ravi de vous revoir</p>
+        <p className="auth-kicker">Content de te revoir</p>
         <h1>Connexion</h1>
 
-        <label htmlFor="signin-email">Mail</label>
+        <label htmlFor="signin-email">E-mail</label>
         <input id="signin-email" name="email" type="email" autoComplete="email" required />
 
         <label htmlFor="signin-password">Mot de passe</label>

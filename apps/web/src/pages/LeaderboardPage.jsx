@@ -75,7 +75,7 @@ export default function LeaderboardPage() {
           </p>
         ) : (
           <p className="leaderboard-note">
-            <Link to="/signin">Connectez-vous</Link> pour voir le classement.
+            <Link to="/signin">Connecte-toi</Link> pour voir le classement.
           </p>
         )}
       </main>
@@ -98,7 +98,7 @@ export default function LeaderboardPage() {
       {leaderboard.length === 0 ? (
         <p className="leaderboard-note">
           Personne n'est encore classé.{" "}
-          <Link to="/challenge">Participez au défi du jour</Link> pour être le
+          <Link to="/challenge">Participe au défi du jour</Link> pour être le
           premier !
         </p>
       ) : (
@@ -145,8 +145,8 @@ export default function LeaderboardPage() {
 
       {!mine && leaderboard.length > 0 && (
         <p className="leaderboard-note">
-          Vous n'êtes pas encore classé :{" "}
-          <Link to="/challenge">participez au défi du jour</Link>.
+          Tu n'es pas encore classé :{" "}
+          <Link to="/challenge">participe au défi du jour</Link>.
         </p>
       )}
     </main>
@@ -167,7 +167,7 @@ function Row({ rank, name, username, points, entries, isMe }) {
         <Link to={`/users/${encodeURIComponent(username)}`} className="text-inherit hover:underline">
           {name}
         </Link>
-        {isMe && <span className="leaderboard-you"> (vous)</span>}
+        {isMe && <span className="leaderboard-you"> (toi)</span>}
       </td>
       <td>{points}</td>
       <td>{entries}</td>
