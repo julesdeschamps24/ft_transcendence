@@ -19,6 +19,7 @@ import ResultsPage from "./pages/ResultsPage.jsx";
 import ProfilePage from "./pages/ProfilePage.jsx";
 import SettingsPage from "./pages/SettingsPage.jsx";
 import FriendsPage from "./pages/FriendsPage.jsx";
+import MessagesPage from "./pages/MessagesPage.jsx";
 
 export default function App() {
   return (
@@ -45,6 +46,8 @@ export default function App() {
           <Route path="users/:username" element={<ProfilePage />} />
           <Route path="settings" element={<SettingsPage />} />
           <Route path="friends" element={<FriendsPage />} />
+          <Route path="messages" element={<MessagesPage />} />
+          <Route path="messages/:username" element={<MessagesPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </main>
