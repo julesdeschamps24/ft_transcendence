@@ -96,7 +96,8 @@ Pour l'afficher : `<img src={drawing.imageUrl} alt={drawing.title} loading="lazy
 | --------------------------- | ------------------------------------------------------------- | ----------------------------------------------- |
 | Publier                     | `POST /api/drawings` (formulaire, voir plus haut)             | 201 `{ drawing, newBadges }`                    |
 | Envoyer un dessin de partie | `POST /api/drawings/rounds/:boardId/submission` (formulaire `title`, `image`) | 201 `{ submission }`            |
-| Résultats de partie         | `GET /api/drawings/rounds/:boardId/submissions`               | 200 `{ participants, submissions, published }` |
+| Résultats de partie         | `GET /api/drawings/rounds/:boardId/submissions`               | 200 `{ participants, submissions, published, myVote, winners }` |
+| Voter dans une partie       | `POST /api/drawings/rounds/:boardId/votes` `{ drawingId }`    | 201 `{ voteCount }`                             |
 | Publier les résultats       | `POST /api/drawings/rounds/:boardId/publish`                  | 200 `{ publishedCount }`                        |
 | Parcourir, chercher         | `GET /api/drawings?q=&author=&from=&to=&sort=&limit=&cursor=` | 200 `{ drawings, nextCursor, total }`           |
 | Un dessin                   | `GET /api/drawings/:id`                                       | 200 `{ drawing }`                               |

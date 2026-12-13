@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import express from "express";
 import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
+import { Prisma } from "../generated/prisma/client.ts";
 import { awardBadgesAfter } from "./badges.js";
 import { publicUser } from "./boards.js";
 import { prisma } from "./db.js";
@@ -214,22 +215,98 @@ drawingsRouter.get("/rounds/:boardId/submissions", async (req, res) => {
   if (!board.participants.includes(req.user.id)) {
     return res.status(404).json({ error: "BOARD_NOT_FOUND" });
   }
-  const submissions = await prisma.drawing.findMany({
-    where: {
-      boardId: board.id,
-      gameSubmission: true,
-      authorId: { in: board.participants },
-    },
-    include: { author: publicUser },
-    orderBy: { createdAt: "asc" },
-  });
+  const [submissions, votes] = await Promise.all([
+    prisma.drawing.findMany({
+      where: {
+        boardId: board.id,
+        gameSubmission: true,
+        authorId: { in: board.participants },
+      },
+      include: { author: publicUser },
+      orderBy: { createdAt: "asc" },
+    }),
+    prisma.roundVote.findMany({
+      where: { boardId: board.id },
+      select: { voterId: true, drawingId: true },
+    }),
+  ]);
+  const voteCounts = new Map();
+  for (const vote of votes) {
+    voteCounts.set(vote.drawingId, (voteCounts.get(vote.drawingId) ?? 0) + 1);
+  }
+  // Once every participant has voted: the drawings with the most votes,
+  // several on a tie. Only participants can vote, once each.
+  let winners = [];
+  if (votes.length === board.participants.length) {
+    const most = Math.max(...voteCounts.values());
+    winners = submissions
+      .filter((submission) => voteCounts.get(submission.id) === most)
+      .map((submission) => submission.id);
+  }
   res.json({
     participants: board.participants,
-    submissions: submissions.map((submission) => drawingJson(submission, req.user.id)),
+    // Here voteCount counts the round votes, not the gallery ones
+    submissions: submissions.map((submission) => ({
+      ...drawingJson(submission, req.user.id),
+      voteCount: voteCounts.get(submission.id) ?? 0,
+    })),
     published: submissions.length === board.participants.length
       && submissions.every((submission) => submission.published),
+    myVote: votes.find((vote) => vote.voterId === req.user.id)?.drawingId ?? null,
+    winners,
   });
 });
+
+const roundVoteBody = z.object({ drawingId: z.uuid() });
+
+// The end of a round: once every participant has sent a drawing, each one
+// votes for a drawing that is not theirs. One vote, final.
+drawingsRouter.post(
+  "/rounds/:boardId/votes",
+  validateBody(roundVoteBody),
+  async (req, res) => {
+    const board = await prisma.board.findFirst({
+      where: {
+        id: req.params.boardId,
+        members: { some: { userId: req.user.id } },
+      },
+      select: { id: true, startedAt: true, participants: true },
+    });
+    if (!board) return res.status(404).json({ error: "BOARD_NOT_FOUND" });
+    if (!board.startedAt || !board.participants.includes(req.user.id)) {
+      return res.status(403).json({ error: "NOT_A_GAME_PARTICIPANT" });
+    }
+    const submissions = await prisma.drawing.findMany({
+      where: {
+        boardId: board.id,
+        gameSubmission: true,
+        authorId: { in: board.participants },
+      },
+      select: { id: true, authorId: true },
+    });
+    if (submissions.length !== board.participants.length) {
+      return res.status(409).json({ error: "SUBMISSIONS_INCOMPLETE" });
+    }
+    const drawing = submissions.find((submission) => submission.id === req.body.drawingId);
+    if (!drawing) return res.status(404).json({ error: "DRAWING_NOT_FOUND" });
+    if (drawing.authorId === req.user.id) {
+      return res.status(400).json({ error: "CANNOT_VOTE_FOR_SELF" });
+    }
+    try {
+      await prisma.roundVote.create({
+        data: { boardId: board.id, voterId: req.user.id, drawingId: drawing.id },
+      });
+    } catch (err) {
+      // P2002: this participant already has a vote in this round
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
+        return res.status(409).json({ error: "ALREADY_VOTED" });
+      }
+      throw err;
+    }
+    const voteCount = await prisma.roundVote.count({ where: { drawingId: drawing.id } });
+    res.status(201).json({ voteCount });
+  },
+);
 
 drawingsRouter.post("/rounds/:boardId/publish", async (req, res) => {
   const board = await prisma.board.findFirst({

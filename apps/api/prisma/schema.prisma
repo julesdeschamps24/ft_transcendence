@@ -52,6 +52,7 @@ model User {
   sentMessages     Message[]        @relation("SentMessages")
   receivedMessages Message[]        @relation("ReceivedMessages")
   twoFactor        TwoFactor?
+  roundVotes       RoundVote[]
 }
 
 // One row per signed-in browser. The cookie holds the token.
@@ -118,6 +119,7 @@ model Board {
   strokes      Stroke[]
   drawings     Drawing[]
   files        BoardFile[]
+  roundVotes   RoundVote[]
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
 
@@ -182,6 +184,8 @@ model Drawing {
   boardId        String?
   board          Board?          @relation(fields: [boardId], references: [id], onDelete: SetNull)
   votes          DrawingVote[]
+  // Votes of a multiplayer round, apart from the gallery votes above
+  roundVotes     RoundVote[]
   // image/png, image/jpeg or image/webp, found from the file's first bytes
   mimeType       String
   // In bytes
@@ -314,4 +318,22 @@ model TwoFactor {
   // 10 wrong codes in a row lock the 2FA for 15 minutes
   failedVerificationCount Int?      @default(0)
   lockedUntil             DateTime?
+}
+
+// A vote at the end of a multiplayer round: each participant gives one
+// vote to a drawing of the round that is not theirs. The drawings with the
+// most votes win, once every participant has voted (see src/drawings.js).
+model RoundVote {
+  boardId   String
+  board     Board    @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  voterId   String
+  voter     User     @relation(fields: [voterId], references: [id], onDelete: Cascade)
+  drawingId String
+  drawing   Drawing  @relation(fields: [drawingId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  // One vote per participant and round: a board holds a single round
+  @@id([boardId, voterId])
+  @@index([drawingId])
+  @@index([voterId])
 }
