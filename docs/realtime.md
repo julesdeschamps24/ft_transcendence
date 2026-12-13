@@ -130,7 +130,7 @@ socket.on("game:started", ({ boardId, participants }) => {
 });
 ```
 
-Le client termine son dessin via `POST /api/drawings/rounds/:boardId/submission` (formulaire `title` et `image`). Les résultats sont visibles aux membres avec `GET /api/drawings/rounds/:boardId/submissions`. Quand chaque participant a envoyé son dessin, un membre peut appeler `POST /api/drawings/rounds/:boardId/publish` pour les publier ensemble.
+Le client termine son dessin via `POST /api/drawings/rounds/:boardId/submission` (formulaire `title` et `image`). Les résultats sont visibles aux membres avec `GET /api/drawings/rounds/:boardId/submissions`. Quand chaque participant a envoyé son dessin, chacun vote une fois pour un dessin qui n'est pas le sien avec `POST /api/drawings/rounds/:boardId/votes` (`{ drawingId }`). Les résultats donnent alors `voteCount` sur chaque dessin, `myVote` (le dessin choisi, ou `null`) et `winners` : les dessins qui ont le plus de voix, plusieurs en cas d'égalité, une fois que tous les participants ont voté (vide avant). Erreurs : 400 `CANNOT_VOTE_FOR_SELF`, 403 `NOT_A_GAME_PARTICIPANT`, 404 `DRAWING_NOT_FOUND`, 409 `ALREADY_VOTED` ou `SUBMISSIONS_INCOMPLETE`. Un membre peut aussi appeler `POST /api/drawings/rounds/:boardId/publish` pour publier les dessins ensemble.
 
 ## La feuille et les traits
 
