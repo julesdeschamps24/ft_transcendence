@@ -2,11 +2,11 @@
 
 Publier un dessin, parcourir la galerie, afficher un dessin, le supprimer. Tout passe par `/api/drawings` : il faut être connecté (voir [docs/auth.md](auth.md)).
 
-Un dessin publié est une image : PNG, JPEG ou WebP, 5 Mo au plus. Publier depuis un tableau ou importer un fichier, c'est la même route.
+Un dessin publié est une image : PNG, JPEG ou WebP, 5 Mo au plus. Publier depuis un tableau ou importer un fichier, c'est la même route. Les dessins envoyés pour une partie multijoueur restent privés des membres du salon jusqu'à la publication collective.
 
 ## Dans le front
 
-La page `/gallery` (`apps/web/src/pages/GalleryPage.jsx`) fait tout ce qui suit. Pour un autre formulaire avec un fichier, réutilisez ses deux composants : `FilePicker` (vérifie le type et la taille, montre un aperçu) et `UploadProgress` (barre de progression), dans `apps/web/src/components/upload/`, avec `uploadForm` de `apps/web/src/lib/api.js`.
+La page `/gallery` (`apps/web/src/pages/GalleryPage.jsx`) fait tout ce qui suit, votes compris. Pour un autre formulaire avec un fichier, réutilisez ses deux composants : `FilePicker` (vérifie le type et la taille, montre un aperçu) et `UploadProgress` (barre de progression), dans `apps/web/src/components/upload/`, avec `uploadForm` de `apps/web/src/lib/api.js`.
 
 ## Publier
 
@@ -91,27 +91,36 @@ Pour l'afficher : `<img src={drawing.imageUrl} alt={drawing.title} loading="lazy
 
 ## Routes
 
-| Action               | Requête                                                       | Réponse                               |
-| -------------------- | ------------------------------------------------------------- | ------------------------------------- |
-| Publier              | `POST /api/drawings` (formulaire, voir plus haut)             | 201 `{ drawing }`                     |
-| Parcourir, chercher  | `GET /api/drawings?q=&author=&from=&to=&sort=&limit=&cursor=` | 200 `{ drawings, nextCursor, total }` |
-| Un dessin            | `GET /api/drawings/:id`                                       | 200 `{ drawing }`                     |
-| L'image              | `GET /api/drawings/:id/image`                                 | 200, l'image                          |
-| Supprimer (l'auteur) | `DELETE /api/drawings/:id`                                    | 204                                   |
+| Action                      | Requête                                                       | Réponse                                         |
+| --------------------------- | ------------------------------------------------------------- | ----------------------------------------------- |
+| Publier                     | `POST /api/drawings` (formulaire, voir plus haut)             | 201 `{ drawing }`                               |
+| Envoyer un dessin de partie | `POST /api/drawings/rounds/:boardId/submission` (formulaire `title`, `image`) | 201 `{ submission }`            |
+| Résultats de partie         | `GET /api/drawings/rounds/:boardId/submissions`               | 200 `{ participants, submissions, published }` |
+| Publier les résultats       | `POST /api/drawings/rounds/:boardId/publish`                  | 200 `{ publishedCount }`                        |
+| Parcourir, chercher         | `GET /api/drawings?q=&author=&from=&to=&sort=&limit=&cursor=` | 200 `{ drawings, nextCursor, total }`           |
+| Un dessin                   | `GET /api/drawings/:id`                                       | 200 `{ drawing }`                               |
+| Voter, retirer son vote     | `POST` ou `DELETE /api/drawings/:id/vote`                     | 200 `{ voteCount, hasVoted }`                   |
+| L'image                     | `GET /api/drawings/:id/image`                                 | 200, l'image                                    |
+| Supprimer (l'auteur)        | `DELETE /api/drawings/:id`                                    | 204                                             |
+
+La recherche ne voit que les dessins publiés : ceux d'une partie multijoueur restent cachés jusqu'à la publication des résultats.
 
 ## Erreurs
 
-| Statut | `error`                 | Quand                                                                                                                                                                        |
-| ------ | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 400    | `VALIDATION_ERROR`      | Titre, `boardId`, ou paramètre de recherche invalide (`from` après `to`, tri inconnu...), image absente, formulaire mal formé. `fields` donne le champ quand c'est possible. |
-| 401    | `UNAUTHENTICATED`       | Pas connecté                                                                                                                                                                 |
-| 403    | `NOT_AUTHOR`            | Supprimer le dessin de quelqu'un d'autre                                                                                                                                     |
-| 404    | `DRAWING_NOT_FOUND`     | Ce dessin n'existe pas, ou plus                                                                                                                                              |
-| 404    | `BOARD_NOT_FOUND`       | `boardId` d'un tableau inexistant, ou dont vous n'êtes pas membre                                                                                                            |
-| 404    | `IMAGE_NOT_FOUND`       | Le fichier de l'image a disparu du serveur                                                                                                                                   |
-| 413    | `FILE_TOO_LARGE`        | Image de plus de 5 Mo                                                                                                                                                        |
-| 415    | `UNSUPPORTED_FILE_TYPE` | Ni PNG, ni JPEG, ni WebP                                                                                                                                                     |
-| 429    | `TOO_MANY_UPLOADS`      | Plus de 20 dessins publiés en une heure. Les envois refusés ne comptent pas.                                                                                                 |
+| Statut | `error`                  | Quand                                                                                                                                                                        |
+| ------ | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 400    | `VALIDATION_ERROR`       | Titre, `boardId`, ou paramètre de recherche invalide (`from` après `to`, tri inconnu...), image absente, formulaire mal formé. `fields` donne le champ quand c'est possible. |
+| 401    | `UNAUTHENTICATED`        | Pas connecté                                                                                                                                                                 |
+| 403    | `NOT_AUTHOR`             | Supprimer le dessin de quelqu'un d'autre                                                                                                                                     |
+| 403    | `NOT_A_GAME_PARTICIPANT` | Envoyer un dessin pour une partie pas lancée, ou dont vous n'êtes pas joueur                                                                                                 |
+| 404    | `DRAWING_NOT_FOUND`      | Ce dessin n'existe pas, ou plus                                                                                                                                              |
+| 404    | `BOARD_NOT_FOUND`        | `boardId` d'un tableau inexistant, ou dont vous n'êtes pas membre                                                                                                            |
+| 404    | `IMAGE_NOT_FOUND`        | Le fichier de l'image a disparu du serveur                                                                                                                                   |
+| 409    | `ALREADY_SUBMITTED`      | Le joueur a déjà envoyé son dessin pour cette partie                                                                                                                         |
+| 409    | `SUBMISSIONS_INCOMPLETE` | Tous les participants n'ont pas encore envoyé leur dessin                                                                                                                    |
+| 413    | `FILE_TOO_LARGE`         | Image de plus de 5 Mo                                                                                                                                                        |
+| 415    | `UNSUPPORTED_FILE_TYPE`  | Ni PNG, ni JPEG, ni WebP                                                                                                                                                     |
+| 429    | `TOO_MANY_UPLOADS`       | Plus de 20 images envoyées en une heure. Les envois refusés ne comptent pas.                                                                                                 |
 
 Affichez un message en français par `error`, comme pour l'auth.
 

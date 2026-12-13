@@ -20,8 +20,14 @@ import { validateBody } from "./validate.js";
 export const drawingsRouter = express.Router();
 
 // What the front gets: the author without email, and where to load the image
-function drawingJson(drawing) {
-  return { ...drawing, imageUrl: `/api/drawings/${drawing.id}/image` };
+function drawingJson(drawing, userId) {
+  const { _count, votes, ...publicDrawing } = drawing;
+  return {
+    ...publicDrawing,
+    imageUrl: `/api/drawings/${drawing.id}/image`,
+    voteCount: _count?.votes ?? 0,
+    hasVoted: Boolean(userId && votes?.length),
+  };
 }
 
 // The drawing with this id, or null. An id that is not a uuid cannot
@@ -30,10 +36,11 @@ function findDrawing(id, query = {}) {
   if (!z.uuid().safeParse(id).success) {
     return null;
   }
-  return prisma.drawing.findUnique({ where: { id }, ...query });
+  const { where, ...options } = query;
+  return prisma.drawing.findUnique({ ...options, where: { id, ...where } });
 }
 
-// Keeps the disk from filling up: 20 published drawings per user per hour.
+// Keeps the disk from filling up: 20 drawing uploads per user per hour.
 // Refused uploads do not count.
 const publishLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
@@ -112,9 +119,142 @@ drawingsRouter.post(
       });
       throw err;
     }
-    res.status(201).json({ drawing: drawingJson(drawing) });
+    res.status(201).json({ drawing: drawingJson(drawing, req.user.id) });
   },
 );
+
+const submissionBody = z.object({
+  title: z.string().trim().min(1).max(100),
+});
+
+drawingsRouter.post(
+  "/rounds/:boardId/submission",
+  publishLimiter,
+  readImage,
+  validateBody(submissionBody),
+  async (req, res) => {
+    const board = await prisma.board.findFirst({
+      where: {
+        id: req.params.boardId,
+        members: { some: { userId: req.user.id } },
+      },
+      select: { id: true, startedAt: true, participants: true },
+    });
+    if (!board) return res.status(404).json({ error: "BOARD_NOT_FOUND" });
+    if (!board.startedAt || !board.participants.includes(req.user.id)) {
+      return res.status(403).json({ error: "NOT_A_GAME_PARTICIPANT" });
+    }
+    if (!req.file) {
+      return res.status(400).json({
+        error: "VALIDATION_ERROR",
+        fields: { image: ["Image is required"] },
+      });
+    }
+    const mimeType = detectFileType(req.file.buffer);
+    if (!IMAGE_TYPES.includes(mimeType)) {
+      return res.status(415).json({ error: "UNSUPPORTED_FILE_TYPE" });
+    }
+    const id = randomUUID();
+    await saveFile(id, req.file.buffer);
+    try {
+      const result = await prisma.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT "id" FROM "Board" WHERE "id" = ${board.id} FOR UPDATE`;
+        const previousSubmission = await tx.drawing.findFirst({
+          where: { boardId: board.id, authorId: req.user.id, gameSubmission: true },
+          select: { id: true, published: true },
+        });
+        if (previousSubmission) {
+          return { error: previousSubmission.published ? "ALREADY_PUBLISHED" : "ALREADY_SUBMITTED" };
+        }
+        const drawing = await tx.drawing.create({
+          data: {
+            id,
+            title: req.body.title,
+            authorId: req.user.id,
+            boardId: board.id,
+            mimeType,
+            size: req.file.size,
+            published: false,
+            gameSubmission: true,
+          },
+          include: { author: publicUser },
+        });
+        return { drawing };
+      });
+      if (result.error) {
+        await deleteFile(id);
+        return res.status(409).json({ error: result.error });
+      }
+      return res.status(201).json({ submission: drawingJson(result.drawing, req.user.id) });
+    } catch (err) {
+      await deleteFile(id).catch((cleanupErr) => {
+        req.log.error({ err: cleanupErr, drawingId: id }, "Removing an orphan image failed");
+      });
+      throw err;
+    }
+  },
+);
+
+drawingsRouter.get("/rounds/:boardId/submissions", async (req, res) => {
+  const board = await prisma.board.findFirst({
+    where: {
+      id: req.params.boardId,
+      members: { some: { userId: req.user.id } },
+    },
+    select: { id: true, startedAt: true, participants: true },
+  });
+  if (!board) return res.status(404).json({ error: "BOARD_NOT_FOUND" });
+  if (!board.startedAt) return res.status(409).json({ error: "GAME_NOT_STARTED" });
+  if (!board.participants.includes(req.user.id)) {
+    return res.status(404).json({ error: "BOARD_NOT_FOUND" });
+  }
+  const submissions = await prisma.drawing.findMany({
+    where: {
+      boardId: board.id,
+      gameSubmission: true,
+      authorId: { in: board.participants },
+    },
+    include: { author: publicUser },
+    orderBy: { createdAt: "asc" },
+  });
+  res.json({
+    participants: board.participants,
+    submissions: submissions.map((submission) => drawingJson(submission, req.user.id)),
+    published: submissions.length === board.participants.length
+      && submissions.every((submission) => submission.published),
+  });
+});
+
+drawingsRouter.post("/rounds/:boardId/publish", async (req, res) => {
+  const board = await prisma.board.findFirst({
+    where: {
+      id: req.params.boardId,
+      members: { some: { userId: req.user.id } },
+    },
+    select: { id: true, startedAt: true, participants: true },
+  });
+  if (!board) return res.status(404).json({ error: "BOARD_NOT_FOUND" });
+  if (!board.startedAt) return res.status(409).json({ error: "GAME_NOT_STARTED" });
+  if (!board.participants.includes(req.user.id)) {
+    return res.status(404).json({ error: "BOARD_NOT_FOUND" });
+  }
+  const [submittedCount, unpublishedCount] = await Promise.all([
+    prisma.drawing.count({
+      where: { boardId: board.id, gameSubmission: true, authorId: { in: board.participants } },
+    }),
+    prisma.drawing.count({
+      where: { boardId: board.id, gameSubmission: true },
+    }),
+  ]);
+  if (submittedCount !== board.participants.length || unpublishedCount !== submittedCount) {
+    return res.status(409).json({ error: "SUBMISSIONS_INCOMPLETE" });
+  }
+  const result = await prisma.drawing.updateMany({
+    where: { boardId: board.id, gameSubmission: true, published: false, authorId: { in: board.participants } },
+    data: { published: true },
+  });
+  res.json({ publishedCount: result.count });
+});
 
 // The orders the gallery can be listed in. The id breaks ties (same
 // millisecond, same title): the order never changes between two requests,
@@ -158,6 +298,8 @@ drawingsRouter.get("/", async (req, res) => {
   }
   const { limit, cursor, q, author, from, to, sort } = parsed.data;
   const where = {
+    // Drawings of a multiplayer round stay hidden until the round is published
+    published: true,
     // ILIKE in Postgres: capital letters ignored. Prisma leaves % and _ as
     // they are, and they are wildcards there: "a_b" would also find "axb".
     // Escaped, they are plain characters again.
@@ -179,13 +321,17 @@ drawingsRouter.get("/", async (req, res) => {
       take: limit + 1,
       ...(cursor && { cursor: { id: cursor }, skip: 1 }),
       orderBy: SORTS[sort],
-      include: { author: publicUser },
+      include: {
+        author: publicUser,
+        _count: { select: { votes: true } },
+        votes: { where: { userId: req.user.id }, select: { userId: true } },
+      },
     }),
     prisma.drawing.count({ where }),
   ]);
   const page = drawings.slice(0, limit);
   res.json({
-    drawings: page.map(drawingJson),
+    drawings: page.map((drawing) => drawingJson(drawing, req.user.id)),
     nextCursor: drawings.length > limit ? page.at(-1).id : null,
     total,
   });
@@ -193,21 +339,67 @@ drawingsRouter.get("/", async (req, res) => {
 
 drawingsRouter.get("/:id", async (req, res) => {
   const drawing = await findDrawing(req.params.id, {
-    include: { author: publicUser },
+    include: {
+      author: publicUser,
+      _count: { select: { votes: true } },
+      votes: { where: { userId: req.user.id }, select: { userId: true } },
+    },
   });
+  if (!drawing || !drawing.published) {
+    return res.status(404).json({ error: "DRAWING_NOT_FOUND" });
+  }
+  res.json({ drawing: drawingJson(drawing, req.user.id) });
+});
+
+drawingsRouter.post("/:id/vote", async (req, res) => {
+  const drawing = await findDrawing(req.params.id, { where: { published: true }, select: { id: true } });
   if (!drawing) {
     return res.status(404).json({ error: "DRAWING_NOT_FOUND" });
   }
-  res.json({ drawing: drawingJson(drawing) });
+  try {
+    await prisma.drawingVote.upsert({
+      where: { drawingId_userId: { drawingId: drawing.id, userId: req.user.id } },
+      create: { drawingId: drawing.id, userId: req.user.id },
+      update: {},
+    });
+  } catch (err) {
+    // Two clicks can race before either request sees the existing vote.
+    // The unique key makes the second request a successful no-op.
+    if (err?.code !== "P2002") {
+      throw err;
+    }
+  }
+  const voteCount = await prisma.drawingVote.count({ where: { drawingId: drawing.id } });
+  res.json({ voteCount, hasVoted: true });
+});
+
+drawingsRouter.delete("/:id/vote", async (req, res) => {
+  const drawing = await findDrawing(req.params.id, { where: { published: true }, select: { id: true } });
+  if (!drawing) {
+    return res.status(404).json({ error: "DRAWING_NOT_FOUND" });
+  }
+  await prisma.drawingVote.deleteMany({
+    where: { drawingId: drawing.id, userId: req.user.id },
+  });
+  const voteCount = await prisma.drawingVote.count({ where: { drawingId: drawing.id } });
+  res.json({ voteCount, hasVoted: false });
 });
 
 // The image itself, only for signed-in users: the API sends it, not Nginx
 drawingsRouter.get("/:id/image", async (req, res, next) => {
   const drawing = await findDrawing(req.params.id, {
-    select: { id: true, mimeType: true },
+    select: { id: true, mimeType: true, published: true, boardId: true },
   });
   if (!drawing) {
     return res.status(404).json({ error: "DRAWING_NOT_FOUND" });
+  }
+  if (!drawing.published) {
+    if (!drawing.boardId) return res.status(404).json({ error: "DRAWING_NOT_FOUND" });
+    const membership = await prisma.boardMember.findUnique({
+      where: { boardId_userId: { boardId: drawing.boardId, userId: req.user.id } },
+      select: { boardId: true },
+    });
+    if (!membership) return res.status(404).json({ error: "DRAWING_NOT_FOUND" });
   }
   const headers = {
     // The type found when it was published, not guessed again

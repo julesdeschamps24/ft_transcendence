@@ -162,6 +162,34 @@
   color: #fff;
 }
 
+.gallery .gallery-card-vote {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid #dbeafe;
+  border-radius: 999px;
+  background: #eff6ff;
+  box-shadow: none;
+  color: #2563eb;
+  font-size: 20px;
+}
+
+.gallery .gallery-card-vote.is-voted {
+  border-color: #c4b5fd;
+  background: #f5f3ff;
+  color: #6d28d9;
+}
+
+/* Beats .gallery-card img, which stretches the drawing to the card */
+.gallery-card .gallery-card-vote img {
+  width: 24px;
+  height: 24px;
+  aspect-ratio: auto;
+  background: none;
+}
+
 .gallery-count {
   margin: 0 0 14px;
   font-family: Arial, sans-serif;
