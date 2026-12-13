@@ -12,8 +12,11 @@ body,
   min-height: 100%;
 }
 
+/* White page background in every browser: without it, a browser in dark
+   mode paints its own dark canvas behind pages that set no background */
 body {
   margin: 0;
+  background-color: #fff;
 }
 
 .App {
