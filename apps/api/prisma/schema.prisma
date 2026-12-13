@@ -115,6 +115,8 @@ model Board {
   passwordHash String?
   startedAt    DateTime?
   participants String[]      @default([])
+  // What everyone draws, drawn at random when the game starts
+  theme        String?
   members      BoardMember[]
   strokes      Stroke[]
   drawings     Drawing[]

@@ -6,6 +6,7 @@ import { prisma } from "./db.js";
 import { env } from "./env.js";
 import { logger } from "./logger.js";
 import { socketClosed, socketOpened } from "./presence.js";
+import { randomTheme } from "./themes.js";
 import {
   addStroke,
   cancelInput,
@@ -20,6 +21,9 @@ import {
 
 // The site as the browser sees it: a socket opened from another site is refused
 const siteOrigin = new URL(env.BETTER_AUTH_URL).origin;
+
+// Players a game needs to start (see game:start)
+export const MIN_PLAYERS = 3;
 
 // Set by createRealtime. Kept here for the routes that change a board's
 // members (see removeFromBoard and closeBoard).
@@ -173,20 +177,24 @@ export function createRealtime(server) {
         if (board.startedAt) return ack({ error: "GAME_ALREADY_STARTED" });
         const sockets = await io.in(boardRoom(boardId)).fetchSockets();
         const participants = [...new Set(sockets.map((s) => s.data.user.id))];
-        if (participants.length < 2) {
+        // Three at least: no one votes for their own drawing, so with two
+        // players each one votes for the other and it is always a tie
+        if (participants.length < MIN_PLAYERS) {
           return ack({ error: "NOT_ENOUGH_PLAYERS" });
         }
         const startedAt = new Date();
+        const theme = randomTheme();
         const result = await prisma.board.updateMany({
           where: { id: boardId, startedAt: null },
-          data: { startedAt, participants },
+          data: { startedAt, participants, theme },
         });
         if (result.count !== 1) return ack({ error: "GAME_ALREADY_STARTED" });
         io.to(boardRoom(boardId)).emit("game:started", {
           boardId,
           participants,
+          theme,
         });
-        ack({ participants });
+        ack({ participants, theme });
       } catch (err) {
         log.error({ err }, "Starting a multiplayer game failed");
         ack({ error: "INTERNAL_ERROR" });
