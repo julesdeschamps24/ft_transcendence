@@ -2,15 +2,24 @@ import './Nav.css';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { apiRequest } from '../lib/api';
+import { socket } from '../lib/socket';
 
 function Nav() {
   const navigate = useNavigate();
   const [user, setUser] = useState(null);
 
   useEffect(() => {
+    // The socket stays open while someone is signed in, on every page:
+    // friends see them online and they get chat messages anywhere.
+    // connect() does nothing if the socket is already open.
     const loadSession = () => {
       apiRequest('/api/auth/get-session')
-        .then((result) => setUser(result?.user ?? null))
+        .then((result) => {
+          const nextUser = result?.user ?? null;
+          setUser(nextUser);
+          if (nextUser) socket.connect();
+          else socket.disconnect();
+        })
         .catch(() => setUser(null));
     };
     const handleAuthChanged = () => loadSession();
@@ -23,10 +32,12 @@ function Nav() {
     try {
       await apiRequest('/api/auth/sign-out', { method: 'POST' });
       setUser(null);
+      socket.disconnect();
       navigate('/');
     } catch {
       // The session may already have expired; keep the navigation usable.
       setUser(null);
+      socket.disconnect();
     }
   };
 
