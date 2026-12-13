@@ -5,6 +5,7 @@ import { twoFactor } from "better-auth/plugins/two-factor";
 import { username } from "better-auth/plugins/username";
 import { prisma } from "./db.js";
 import { env } from "./env.js";
+import { githubProfileToUser } from "./github.js";
 import { logger } from "./logger.js";
 
 const BIO_MAX_LENGTH = 160;
@@ -17,6 +18,20 @@ export const auth = betterAuth({
   // Password of 8 to 128 characters, hashed with scrypt.
   // Account creation does not open a session; the user signs in separately.
   emailAndPassword: { enabled: true, autoSignIn: false },
+  // Sign-in with GitHub, when .env has its keys. GitHub sends the browser
+  // back to <BETTER_AUTH_URL>/api/auth/callback/github: the callback URL of
+  // the GitHub OAuth App. A GitHub account whose email already belongs to a
+  // password account is refused (account_not_linked): Better Auth only links
+  // them when that email is verified, and we never verify emails.
+  socialProviders: env.GITHUB_CLIENT_ID
+    ? {
+        github: {
+          clientId: env.GITHUB_CLIENT_ID,
+          clientSecret: env.GITHUB_CLIENT_SECRET,
+          mapProfileToUser: githubProfileToUser,
+        },
+      }
+    : {},
   // A short text shown on the profile, changed with /update-user.
   // Checked in the hook below.
   user: {

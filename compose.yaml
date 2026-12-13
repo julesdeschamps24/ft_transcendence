@@ -26,6 +26,9 @@ services:
       DATABASE_URL: *database-url
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET in .env}
       BETTER_AUTH_URL: https://localhost:8443
+      # Optional: sign-in with GitHub (see .env.example)
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
     # Published images: they survive a rebuild or a down
     volumes:
       - uploads:/app/apps/api/uploads
