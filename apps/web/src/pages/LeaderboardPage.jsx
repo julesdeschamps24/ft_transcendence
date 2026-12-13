@@ -117,6 +117,7 @@ export default function LeaderboardPage() {
                 key={row.user.id}
                 rank={row.rank}
                 name={row.user.displayUsername ?? row.user.username}
+                username={row.user.username}
                 points={row.points}
                 entries={row.entries}
                 isMe={row.user.id === me.id}
@@ -131,6 +132,7 @@ export default function LeaderboardPage() {
                 <Row
                   rank={mine.rank}
                   name={me.displayUsername ?? me.username}
+                  username={me.username}
                   points={mine.points}
                   entries={mine.entries}
                   isMe
@@ -151,7 +153,7 @@ export default function LeaderboardPage() {
   );
 }
 
-function Row({ rank, name, points, entries, isMe }) {
+function Row({ rank, name, username, points, entries, isMe }) {
   return (
     <tr className={isMe ? "is-me" : undefined}>
       <td>
@@ -162,7 +164,9 @@ function Row({ rank, name, points, entries, isMe }) {
         </span>
       </td>
       <td className="leaderboard-name">
-        {name}
+        <Link to={`/users/${encodeURIComponent(username)}`} className="text-inherit hover:underline">
+          {name}
+        </Link>
         {isMe && <span className="leaderboard-you"> (vous)</span>}
       </td>
       <td>{points}</td>
