@@ -2,6 +2,7 @@ import './Home.css';
 import { Link, useNavigate } from 'react-router';
 import { useEffect, useState } from 'react';
 import { apiRequest } from '../lib/api';
+import Avatar from '../components/Avatar.jsx';
 
 const RANK_COLORS = { 1: '#ffcc00', 2: '#c0c0c0', 3: '#cd7f32' };
 
@@ -130,9 +131,9 @@ function Home() {
 								return (
 									<article className={`player-card player-card--${rank}`} key={user.id}>
 										<span className="player-rank" style={{ color: RANK_COLORS[rank] }}>#{rank}</span>
-										{user.image
-											? <img src={user.image} alt={`Photo de profil de ${name}`} />
-											: <span className="player-avatar-placeholder" aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span>}
+										<div className="mt-1 mb-4">
+											<Avatar user={user} size={128} className="border-4 border-gray-100" />
+										</div>
 										<h2>{name}</h2>
 										<div className="player-votes">
 											<span aria-hidden="true">★</span>

@@ -120,30 +120,6 @@
 }
 
 
-.player-card img {
-	width: 128px;
-	height: 128px;
-	margin: 4px 0 16px;
-	border: 4px solid #f3f4f6;
-	border-radius: 50%;
-	object-fit: cover;
-}
-
-/* Same place and size as a profile picture, for players without one */
-.player-avatar-placeholder {
-	display: grid;
-	place-items: center;
-	width: 128px;
-	height: 128px;
-	margin: 4px 0 16px;
-	border: 4px solid #f3f4f6;
-	border-radius: 50%;
-	background: #e5e7eb;
-	color: #4b5563;
-	font-size: 56px;
-	font-weight: 700;
-}
-
 .top-players-note {
 	margin: 20px 0 0;
 	color: #9ca3af;

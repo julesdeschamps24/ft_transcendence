@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { apiRequest } from "../lib/api";
 import { socket } from "../lib/socket";
+import Avatar from "../components/Avatar.jsx";
 import "./LobbyPage.css";
 
 function playerName(player) {
@@ -131,9 +132,7 @@ export default function LobbyPage() {
             <div className="lobby-players" aria-label="Joueurs connectés">
               {players.map((player) => (
                 <article className="lobby-player" key={player.id}>
-                  {player.image
-                    ? <img src={player.image} alt="" />
-                    : <span className="lobby-player-placeholder" aria-hidden="true">{playerName(player).slice(0, 1).toUpperCase()}</span>}
+                  <Avatar user={player} size={64} className="border-[3px] border-blue-100" />
                   <strong>{playerName(player)}</strong>
                   {player.id === board.ownerId && <small>Créateur</small>}
                 </article>
