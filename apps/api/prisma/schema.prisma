@@ -47,6 +47,8 @@ model User {
   badges           UserBadge[]
   friends          Friendship[]     @relation("Friends")
   friendOf         Friendship[]     @relation("FriendOf")
+  sentMessages     Message[]        @relation("SentMessages")
+  receivedMessages Message[]        @relation("ReceivedMessages")
 }
 
 // One row per signed-in browser. The cookie holds the token.
@@ -276,4 +278,20 @@ model Friendship {
 
   @@id([userId, friendId])
   @@index([friendId])
+}
+
+// A private message between two users. Read newest first, 50 at a time,
+// in both directions of a conversation: hence one index per direction.
+model Message {
+  id          String   @id @default(uuid())
+  senderId    String
+  sender      User     @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
+  recipientId String
+  recipient   User     @relation("ReceivedMessages", fields: [recipientId], references: [id], onDelete: Cascade)
+  // 1 to 1000 characters, spaces around removed (see src/messages.js)
+  content     String
+  createdAt   DateTime @default(now())
+
+  @@index([senderId, recipientId, createdAt])
+  @@index([recipientId, senderId, createdAt])
 }
