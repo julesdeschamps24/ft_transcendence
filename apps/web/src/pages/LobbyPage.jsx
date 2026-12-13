@@ -17,6 +17,7 @@ export default function LobbyPage() {
   const [presenceReceived, setPresenceReceived] = useState(false);
   const [error, setError] = useState("");
   const [isStarting, setIsStarting] = useState(false);
+  const [signedOut, setSignedOut] = useState(false);
 
   const joinRealtimeBoard = useCallback(async () => {
     try {
@@ -31,19 +32,10 @@ export default function LobbyPage() {
 
   useEffect(() => {
     let active = true;
-    apiRequest(`/api/boards/${boardId}`)
-      .then(({ board: loadedBoard }) => {
-        if (!active) return;
-        setBoard(loadedBoard);
-        setPlayers(loadedBoard.members.map((member) => member.user));
-        if (loadedBoard.startedAt) navigate(`/draw/${boardId}`, { replace: true });
-      })
-      .catch(() => {
-        if (active) setError("Ce salon est introuvable ou tu n'as pas accès à celui-ci.");
-      });
-
+    let presenceSeen = false;
     const handlePresence = (payload) => {
       if (payload.boardId === boardId) {
+        presenceSeen = true;
         setPlayers(payload.users);
         setPresenceReceived(true);
       }
@@ -60,16 +52,46 @@ export default function LobbyPage() {
       joinRealtimeBoard();
     };
 
-    socket.on("board:presence", handlePresence);
-    socket.on("game:started", handleStarted);
-    socket.on("connect", handleConnect);
-    socket.on("connect_error", handleConnectError);
-    socket.connect();
-    if (socket.connected) {
-      queueMicrotask(() => {
-        if (active && !joinedOnConnection) handleConnect();
-      });
+    async function start() {
+      // Signed out, the salon and the socket would both answer 401: say so instead
+      let session;
+      try {
+        session = await apiRequest("/api/auth/get-session");
+      } catch {
+        if (active) setError("Le serveur ne répond pas. Recharge la page.");
+        return;
+      }
+      if (!active) return;
+      if (!session?.user) {
+        setSignedOut(true);
+        return;
+      }
+
+      apiRequest(`/api/boards/${boardId}`)
+        .then(({ board: loadedBoard }) => {
+          if (!active) return;
+          setBoard(loadedBoard);
+          // The live presence may have come first: all the members, offline
+          // ones included, would then replace who is really connected
+          if (!presenceSeen) setPlayers(loadedBoard.members.map((member) => member.user));
+          if (loadedBoard.startedAt) navigate(`/draw/${boardId}`, { replace: true });
+        })
+        .catch(() => {
+          if (active) setError("Ce salon est introuvable ou tu n'as pas accès à celui-ci.");
+        });
+
+      socket.on("board:presence", handlePresence);
+      socket.on("game:started", handleStarted);
+      socket.on("connect", handleConnect);
+      socket.on("connect_error", handleConnectError);
+      socket.connect();
+      if (socket.connected) {
+        queueMicrotask(() => {
+          if (active && !joinedOnConnection) handleConnect();
+        });
+      }
     }
+    start();
 
     return () => {
       active = false;
@@ -116,7 +138,15 @@ export default function LobbyPage() {
     <main className="lobby-page">
       <section className="lobby-card">
         <p className="lobby-kicker">Salon multijoueur</p>
-        <h1>{board?.title ?? "Chargement du salon..."}</h1>
+        <h1>{board?.title ?? (signedOut ? "Rejoindre le salon" : "Chargement du salon...")}</h1>
+        {signedOut && (
+          <p className="text-xl text-gray-600">
+            <Link to="/signin" className="font-bold text-blue-600 underline">
+              Connecte-toi
+            </Link>{" "}
+            pour rejoindre ce salon.
+          </p>
+        )}
         {board?.code && (
           <div className="lobby-invite">
             <span>Code à partager</span>

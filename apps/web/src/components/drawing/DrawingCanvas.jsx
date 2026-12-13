@@ -578,7 +578,12 @@ const DrawingCanvas = forwardRef(function DrawingCanvas({
 					{players.map((l, i) => (
 						<canvas
 							key={l.id}
-							ref={(el) => { layerRefs.current[l.id] = el; }}
+							ref={(el) => {
+								layerRefs.current[l.id] = el;
+								// Undo reads the layer back (getImageData): Chrome warns unless
+								// the context is made for it, and only the first getContext counts
+								el?.getContext("2d", { willReadFrequently: true });
+							}}
 							width={W}
 							height={H}
 							style={{ position: "absolute", inset: 0, width: "100%", height: "100%", zIndex: i * 2, pointerEvents: "none" }}
