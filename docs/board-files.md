@@ -10,7 +10,7 @@ Le composant `BoardFiles` (`apps/web/src/components/BoardFiles.jsx`) fait tout c
 <BoardFiles boardId={board.id} ownerId={board.ownerId} me={user} />
 ```
 
-En attendant cette page, il est visible seul sur `/boards/:id/files`.
+Le salon multijoueur (`/lobby/:id`) y mène par le lien « Fichiers du salon », qui ouvre `/boards/:id/files` dans un nouvel onglet.
 
 ## Joindre un fichier
 

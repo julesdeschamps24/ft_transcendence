@@ -33,6 +33,7 @@ model User {
   boards          BoardMember[]
   strokes         Stroke[]
   drawings        Drawing[]
+  drawingVotes    DrawingVote[]
   boardFiles      BoardFile[]
 }
 
@@ -86,18 +87,22 @@ model Verification {
 
 // A drawing board. Whoever has its code joins it and becomes a member.
 model Board {
-  id        String        @id @default(uuid())
-  title     String
+  id           String        @id @default(uuid())
+  title        String
   // Invitation code, 8 characters. Only the owner sees it and can change it.
-  code      String        @unique
-  ownerId   String
-  owner     User          @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  members   BoardMember[]
-  strokes   Stroke[]
-  drawings  Drawing[]
-  files     BoardFile[]
-  createdAt DateTime      @default(now())
-  updatedAt DateTime      @updatedAt
+  code         String        @unique
+  ownerId      String
+  owner        User          @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  maxPlayers   Int           @default(8)
+  passwordHash String?
+  startedAt    DateTime?
+  participants String[]      @default([])
+  members      BoardMember[]
+  strokes      Stroke[]
+  drawings     Drawing[]
+  files        BoardFile[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
 
   @@index([ownerId])
 }
@@ -150,11 +155,14 @@ model Stroke {
 model Drawing {
   id        String   @id @default(uuid())
   title     String
+  published Boolean  @default(true)
+  gameSubmission Boolean @default(false)
   authorId  String
   author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
   // The board it was drawn on, if any. The drawing stays if the board goes.
   boardId   String?
   board     Board?   @relation(fields: [boardId], references: [id], onDelete: SetNull)
+  votes     DrawingVote[]
   // image/png, image/jpeg or image/webp, found from the file's first bytes
   mimeType  String
   // In bytes
@@ -165,6 +173,17 @@ model Drawing {
   @@index([createdAt])
   @@index([authorId])
   @@index([boardId])
+}
+
+model DrawingVote {
+  drawingId String
+  drawing   Drawing @relation(fields: [drawingId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([drawingId, userId])
+  @@index([userId])
 }
 
 // A file attached to a board: a reference image or a PDF. Only the board's

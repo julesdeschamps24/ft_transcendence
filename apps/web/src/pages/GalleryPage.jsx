@@ -4,6 +4,7 @@ import FilePicker from "../components/upload/FilePicker.jsx";
 import UploadProgress from "../components/upload/UploadProgress.jsx";
 import { request, uploadForm } from "../lib/api.js";
 import { errorMessage, formatDate, NETWORK_ERROR } from "../lib/messages.js";
+import thumbIcon from "../imgs/pouce.png";
 import "./GalleryPage.css";
 
 // Same rules as the API (apps/api/src/storage.js)
@@ -215,10 +216,36 @@ function PublishForm({ onPublished }) {
   );
 }
 
-// One drawing. Its author deletes it in two clicks, so a slip does nothing.
+// One drawing. Everyone votes for it; its author deletes it in two clicks,
+// so a slip does nothing.
 function DrawingCard({ drawing, mine, onDeleted }) {
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState("");
+  const [votes, setVotes] = useState({
+    voteCount: drawing.voteCount,
+    hasVoted: drawing.hasVoted,
+  });
+  const [voting, setVoting] = useState(false);
+
+  // The API answers with the new count: { voteCount, hasVoted }
+  async function toggleVote() {
+    setVoting(true);
+    setError("");
+    try {
+      const res = await request(`/api/drawings/${drawing.id}/vote`, {
+        method: votes.hasVoted ? "DELETE" : "POST",
+      });
+      if (res.status === 200) {
+        setVotes(res.body);
+      } else {
+        setError(errorMessage(res));
+      }
+    } catch {
+      setError(NETWORK_ERROR);
+    } finally {
+      setVoting(false);
+    }
+  }
 
   async function handleDelete() {
     if (!confirming) {
@@ -249,6 +276,17 @@ function DrawingCard({ drawing, mine, onDeleted }) {
         {drawing.author.displayUsername ?? drawing.author.username} ·{" "}
         {formatDate(drawing.createdAt)}
       </p>
+      <button
+        className={`gallery-card-vote${votes.hasVoted ? " is-voted" : ""}`}
+        type="button"
+        onClick={toggleVote}
+        disabled={voting}
+        aria-pressed={votes.hasVoted}
+        aria-label={`${votes.hasVoted ? "Retirer mon vote" : "Voter"}, ${votes.voteCount} votes`}
+      >
+        <img src={thumbIcon} alt="" />
+        <span>{votes.voteCount}</span>
+      </button>
       {mine && (
         <button
           className={`gallery-card-delete${confirming ? " is-confirming" : ""}`}
