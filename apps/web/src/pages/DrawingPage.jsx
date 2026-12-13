@@ -63,9 +63,11 @@ export default function DrawingPage() {
   return (
     <main className="drawing-page">
       <div className="drawing-page-content">
-        {boardId && <h1 className="multiplayer-drawing-title">À toi de dessiner !</h1>}
+        {boardId && <h1 className="multiplayer-drawing-title lg:-order-2">À toi de dessiner !</h1>}
         <DrawingCanvas ref={canvasRef} players={[{ id: 1, name: "me" }]} myId={1} />
-        <form className="drawing-publish" onSubmit={publishDrawing}>
+        {/* On a computer the canvas is taller than the screen: the form goes
+            above it, so the publish button shows without scrolling */}
+        <form className="drawing-publish lg:-order-1" onSubmit={publishDrawing}>
           <label htmlFor="drawing-title">Titre du dessin</label>
           <div className="drawing-publish-row">
             <input
