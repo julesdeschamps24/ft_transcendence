@@ -25,8 +25,13 @@ const secondaryClass =
 // The "Double authentification" block of the settings page. Reads the
 // session itself, so the page only has to render <TwoFactorSettings />.
 // Steps: off -> password -> QR code and backup codes -> first code -> on.
+// An account made with GitHub has no password: Better Auth only asks the code
+// at a password sign-in, so for that account the block explains instead
+// that the protection is GitHub's own two-factor authentication.
 export default function TwoFactorSettings() {
   const [enabled, setEnabled] = useState(null);
+  // Does the account have a password? null while loading
+  const [hasPassword, setHasPassword] = useState(null);
   // "idle", "enable-password", "setup" or "disable-password"
   const [step, setStep] = useState("idle");
   const [setup, setSetup] = useState(null);
@@ -36,9 +41,11 @@ export default function TwoFactorSettings() {
   useEffect(() => {
     let active = true;
     function load() {
-      apiRequest("/api/auth/get-session")
-        .then((session) => {
-          if (active) setEnabled(Boolean(session?.user?.twoFactorEnabled));
+      Promise.all([apiRequest("/api/auth/get-session"), apiRequest("/api/auth/list-accounts")])
+        .then(([session, accounts]) => {
+          if (!active) return;
+          setEnabled(Boolean(session?.user?.twoFactorEnabled));
+          setHasPassword(accounts.some((account) => account.providerId === "credential"));
         })
         .catch(() => {
           if (active) setError("Impossible de lire l'état de la double authentification.");
@@ -142,9 +149,17 @@ export default function TwoFactorSettings() {
     <section className="flex flex-col gap-3 rounded-2xl border border-gray-200 bg-white p-6 text-gray-600 shadow-[5px_6px_0_#e5e7eb]">
       <h2 className="m-0 text-3xl text-gray-700">Double authentification</h2>
 
-      {enabled === null && !error && <p className="m-0 text-xl">Chargement...</p>}
+      {(enabled === null || hasPassword === null) && !error && <p className="m-0 text-xl">Chargement...</p>}
 
-      {enabled === false && step === "idle" && (
+      {hasPassword === false && (
+        <p className="m-0 text-xl">
+          Tu te connectes avec GitHub : ton compte n'a pas de mot de passe sur ce site, et c'est GitHub qui
+          vérifie que c'est bien toi. Pour ajouter un code à 6 chiffres, active la double authentification
+          sur GitHub (Settings, puis Password and authentication) : elle protégera aussi ta connexion ici.
+        </p>
+      )}
+
+      {hasPassword && enabled === false && step === "idle" && (
         <>
           <p className="m-0 text-xl">
             Protège ton compte avec un code à 6 chiffres, donné par une application comme Google
