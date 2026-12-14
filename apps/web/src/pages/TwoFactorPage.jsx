@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { apiRequest } from "../lib/api.js";
+import { nextFrom, withNext } from "../lib/next.js";
 import "./SignIn.css";
 
 const ERROR_MESSAGES = {
@@ -21,6 +22,8 @@ const SIGN_IN_AGAIN = {
 // opens the session only once this code is valid.
 export default function TwoFactorPage() {
   const navigate = useNavigate();
+  // The page the sign-in started from (/signin/2fa?next=...)
+  const next = nextFrom(useSearchParams()[0]);
   const [useBackupCode, setUseBackupCode] = useState(false);
   const [error, setError] = useState("");
   const [mustSignInAgain, setMustSignInAgain] = useState(false);
@@ -41,7 +44,7 @@ export default function TwoFactorPage() {
         },
       );
       window.dispatchEvent(new Event("auth-changed"));
-      navigate("/");
+      navigate(next);
     } catch (requestError) {
       if (SIGN_IN_AGAIN[requestError.message]) {
         setMustSignInAgain(true);
@@ -116,7 +119,7 @@ export default function TwoFactorPage() {
 
         <p className="auth-switch">
           {mustSignInAgain ? (
-            <Link to="/signin">Revenir à la connexion</Link>
+            <Link to={withNext("/signin", next)}>Revenir à la connexion</Link>
           ) : (
             <button
               type="button"

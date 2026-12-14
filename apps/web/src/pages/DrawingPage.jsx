@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import DrawingCanvas from "../components/drawing/DrawingCanvas";
 import { apiRequest } from "../lib/api";
 import { rewardFrom } from "../lib/badges.js";
+import { withNext } from "../lib/next.js";
 import "./DrawingPage.css";
 
 const ERRORS = {
@@ -15,17 +16,40 @@ const ERRORS = {
   CHALLENGE_CLOSED: "Ce défi est terminé.",
 };
 
+// A free drawing and its title are kept in this tab (sessionStorage), so that
+// leaving the page, to sign in for example, does not lose them. They come
+// back on the next visit to /draw and are removed once published.
+const DRAFT_IMAGE = "drawing-draft-image";
+const DRAFT_TITLE = "drawing-draft-title";
+
+// Returns false when the browser refuses (storage full or turned off)
+function keep(key, value) {
+  try {
+    sessionStorage.setItem(key, value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function forgetDraft() {
+  sessionStorage.removeItem(DRAFT_IMAGE);
+  sessionStorage.removeItem(DRAFT_TITLE);
+}
+
 // Three ways in:
 // - /draw: the drawing goes to the gallery
 // - /draw?defi=<day>: to the gallery, then into that day's challenge
 // - /draw/<boardId>: a multiplayer round, sent to the other players
 export default function DrawingPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { boardId } = useParams();
   const [searchParams] = useSearchParams();
   const challengeDay = boardId ? null : searchParams.get("defi");
+  const keepsDraft = !boardId && !challengeDay;
   const canvasRef = useRef(null);
-  const [title, setTitle] = useState("");
+  const [title, setTitle] = useState(() => (keepsDraft ? sessionStorage.getItem(DRAFT_TITLE) ?? "" : ""));
   const [status, setStatus] = useState("");
   const [isPublishing, setIsPublishing] = useState(false);
   const [alreadySubmitted, setAlreadySubmitted] = useState(false);
@@ -64,6 +88,29 @@ export default function DrawingPage() {
       active = false;
     };
   }, [boardId, navigate, showError]);
+
+  // Free drawing: the drawing kept in this tab, if any
+  useEffect(() => {
+    if (!keepsDraft) return;
+    const image = sessionStorage.getItem(DRAFT_IMAGE);
+    if (!image) return;
+    canvasRef.current.loadDataURL(image).catch(() => {
+      sessionStorage.removeItem(DRAFT_IMAGE);
+      setStatus("Ton dessin précédent n'a pas pu être rechargé.");
+    });
+  }, [keepsDraft]);
+
+  // After each stroke, undo or reset
+  const saveDrawing = () => {
+    if (keepsDraft && !keep(DRAFT_IMAGE, canvasRef.current.toDataURL())) {
+      setStatus("Ton navigateur refuse de garder ce dessin : il sera perdu si tu quittes la page.");
+    }
+  };
+
+  const changeTitle = (value) => {
+    setTitle(value);
+    if (keepsDraft) keep(DRAFT_TITLE, value);
+  };
 
   // Free drawing, signed out: said before drawing, not when publishing
   useEffect(() => {
@@ -148,10 +195,12 @@ export default function DrawingPage() {
       if (challengeDay) {
         await enterChallenge(published);
       } else {
+        forgetDraft();
         navigate("/gallery", { state: { reward: rewardFrom({ badges: published.newBadges }) } });
       }
     } catch (error) {
       if (error.message === "ALREADY_PUBLISHED") {
+        if (keepsDraft) forgetDraft();
         navigate("/gallery");
         return;
       }
@@ -177,7 +226,7 @@ export default function DrawingPage() {
             )}
           </header>
         )}
-        <DrawingCanvas ref={canvasRef} players={[{ id: 1, name: "me" }]} myId={1} />
+        <DrawingCanvas ref={canvasRef} players={[{ id: 1, name: "me" }]} myId={1} onChange={saveDrawing} />
         {/* On a computer the canvas is taller than the screen: the form goes
             above it, so the publish button shows without scrolling */}
         <form className="drawing-publish lg:-order-1" onSubmit={publishDrawing}>
@@ -186,7 +235,7 @@ export default function DrawingPage() {
             <input
               id="drawing-title"
               value={title}
-              onChange={(event) => setTitle(event.target.value)}
+              onChange={(event) => changeTitle(event.target.value)}
               maxLength={100}
               placeholder="Mon dessin"
             />
@@ -201,8 +250,9 @@ export default function DrawingPage() {
               {status}
               {alreadySubmitted && <> <Link to={`/results/${boardId}`}>Voir les résultats.</Link></>}
               {challengeDay && <> <Link to="/challenge">Voir le défi du jour.</Link></>}
-              {/* A new tab: the drawing stays on this one, ready to publish once signed in */}
-              {needsSignIn && <> <Link to="/signin" target="_blank" rel="noopener">Se connecter</Link></>}
+              {/* Signing in comes back to this page. A free drawing is kept meanwhile */}
+              {needsSignIn && <> <Link to={withNext("/signin", location.pathname + location.search)}>Se connecter</Link></>}
+              {needsSignIn && keepsDraft && " Ton dessin t'attendra ici."}
             </p>
           )}
         </form>

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import GitHubButton from "../components/GitHubButton.jsx";
 import { apiRequest } from "../lib/api";
+import { nextFrom, withNext } from "../lib/next.js";
 import closeEye from "../imgs/closeEye.png";
 import openEye from "../imgs/openEye.png";
 import "./SignIn.css";
@@ -9,6 +10,8 @@ import "./SignIn.css";
 export default function SignIn() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
+  // The page to come back to once signed in (/signin?next=...)
+  const next = nextFrom(params);
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [error, setError] = useState("");
   // Back from GitHub after a failed sign-in: /signin?error=oauth, plus
@@ -34,11 +37,11 @@ export default function SignIn() {
       });
       // The account has 2FA: no session yet, the code page finishes the sign-in
       if (result?.twoFactorRedirect) {
-        navigate("/signin/2fa");
+        navigate(withNext("/signin/2fa", next));
         return;
       }
       window.dispatchEvent(new Event("auth-changed"));
-      navigate("/");
+      navigate(next);
     } catch (requestError) {
       if (requestError.status === 429) {
         setError("Trop de tentatives de connexion. Patiente quelques instants puis réessaie.");
@@ -88,9 +91,9 @@ export default function SignIn() {
 
         <button type="submit">Se connecter</button>
         {(error || oauthError) && <p className="auth-error" role="alert">{error || oauthError}</p>}
-        <GitHubButton />
+        <GitHubButton next={next} />
         <p className="auth-switch">
-          Pas encore de compte ? <Link to="/signup">S&apos;inscrire</Link>
+          Pas encore de compte ? <Link to={withNext("/signup", next)}>S&apos;inscrire</Link>
         </p>
       </form>
     </section>
