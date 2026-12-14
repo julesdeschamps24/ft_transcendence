@@ -88,11 +88,14 @@ function paintStrokes(canvas, strokes, scratch) {
 // the strokes. Finished strokes go to onStrokeEnd and stay on top as pending
 // until the parent calls addStroke or dropPreview; onUndo and onClear
 // replace the local history. Without these props nothing changes.
+// Alone, onChange is called after each stroke, undo or reset: the parent can
+// then keep the drawing with toDataURL and put it back with loadDataURL.
 const DrawingCanvas = forwardRef(function DrawingCanvas({
     players, myId,
     // sheet size in canvas pixels; a shared board passes the server's units
     width = 540, height = 540,
     onStrokeEnd, onStrokePreview, onStrokeCancel, onUndo, onClear,
+    onChange,
 }, ref) {
     // dimensions, player layers
     const W = width, H = height;
@@ -172,6 +175,23 @@ const DrawingCanvas = forwardRef(function DrawingCanvas({
                 });
                 return new Promise((resolve) => output.toBlob(resolve, "image/png"));
             },
+            // Alone: my layer as a PNG data URL, transparent where nothing is drawn
+            toDataURL: () => layerRefs.current[myId].toDataURL("image/png"),
+            // Alone: replaces my layer with a drawing from toDataURL
+            loadDataURL: (url) => new Promise((resolve, reject) => {
+                const image = new Image();
+                image.onload = () => {
+                    const ctx = layerRefs.current[myId].getContext("2d");
+                    ctx.globalCompositeOperation = "source-over";
+                    ctx.globalAlpha = 1;
+                    ctx.clearRect(0, 0, W, H);
+                    ctx.drawImage(image, 0, 0, W, H);
+                    history.current = [];
+                    resolve();
+                };
+                image.onerror = () => reject(new Error("DRAWING_UNREADABLE"));
+                image.src = url;
+            }),
             // The methods below are for a shared board.
             // After a (re)join: the others' previews may be stale, our
             // strokes waiting for an answer stay
@@ -223,7 +243,7 @@ const DrawingCanvas = forwardRef(function DrawingCanvas({
                 repaintSaved();
             },
         };
-    }, [H, W, compose, sheets]);
+    }, [H, W, compose, sheets, myId]);
 
     useEffect(() => {
         const pending = timers.current;
@@ -482,6 +502,7 @@ const DrawingCanvas = forwardRef(function DrawingCanvas({
             ctx.globalAlpha = 1;
         }
         live.getContext("2d").clearRect(0, 0, live.width, live.height);
+        onChange?.();
     };
 
     const undo = () => {
@@ -494,6 +515,7 @@ const DrawingCanvas = forwardRef(function DrawingCanvas({
         const ctx = c.getContext("2d");
         ctx.globalCompositeOperation = "source-over";
         ctx.putImageData(snap.imageData, 0, 0);
+        onChange?.();
     };
 
     const resetCanvas = () => {
@@ -513,6 +535,7 @@ const DrawingCanvas = forwardRef(function DrawingCanvas({
         last.current = null;
         panStart.current = null;
         setView(clampView({ x: 0, y: 0, z: 1 }));
+        onChange?.();
     };
 
     useEffect(() => {

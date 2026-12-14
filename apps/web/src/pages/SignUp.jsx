@@ -1,13 +1,16 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import GitHubButton from "../components/GitHubButton.jsx";
 import { apiRequest } from "../lib/api";
+import { nextFrom, withNext } from "../lib/next.js";
 import closeEye from "../imgs/closeEye.png";
 import openEye from "../imgs/openEye.png";
 import "./SignUp.css";
 
 export default function SignUp() {
   const navigate = useNavigate();
+  // The page to come back to once signed up (/signup?next=...)
+  const next = nextFrom(useSearchParams()[0]);
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [isConfirmationVisible, setIsConfirmationVisible] = useState(false);
   const [password, setPassword] = useState("");
@@ -52,7 +55,7 @@ export default function SignUp() {
       });
       // Signed in by the sign-up itself: straight to the site
       window.dispatchEvent(new Event("auth-changed"));
-      navigate("/");
+      navigate(next);
     } catch (requestErrorValue) {
       if (requestErrorValue.status === 429) {
         setRequestError("Trop de tentatives d'inscription. Patiente quelques instants puis réessaie.");
@@ -178,9 +181,9 @@ export default function SignUp() {
         {requestError && <p className="auth-error" role="alert">{requestError}</p>}
 
         <button type="submit">Créer mon compte</button>
-        <GitHubButton />
+        <GitHubButton next={next} />
         <p className="auth-switch">
-          Déjà inscrit ? <Link to="/signin">Se connecter</Link>
+          Déjà inscrit ? <Link to={withNext("/signin", next)}>Se connecter</Link>
         </p>
       </form>
     </section>

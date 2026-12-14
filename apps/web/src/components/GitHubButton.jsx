@@ -12,9 +12,10 @@ function GitHubLogo() {
 
 // "Continue with GitHub", under the sign-in and sign-up forms. The API
 // answers with GitHub's authorization page; GitHub then sends the browser
-// back to the home page, signed in, or to /signin?error=... on failure.
+// back to `next` (the home page by default), signed in, or to
+// /signin?error=... on failure.
 // The ! after a class wins over the .auth-card button rules of SignUp.css.
-export default function GitHubButton() {
+export default function GitHubButton({ next = "/" }) {
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
 
@@ -26,8 +27,8 @@ export default function GitHubButton() {
         method: "POST",
         body: JSON.stringify({
           provider: "github",
-          callbackURL: "/",
-          errorCallbackURL: "/signin?error=oauth",
+          callbackURL: next,
+          errorCallbackURL: `/signin?${new URLSearchParams(next === "/" ? { error: "oauth" } : { error: "oauth", next })}`,
         }),
       });
       window.location.href = url;
