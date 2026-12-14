@@ -3,7 +3,7 @@ import { Link, useParams } from "react-router";
 import DrawingCanvas from "../components/drawing/DrawingCanvas";
 import { request } from "../lib/api.js";
 import { NETWORK_ERROR } from "../lib/messages.js";
-import { socket } from "../lib/socket.js";
+import { connectSocket, socket } from "../lib/socket.js";
 // The canvas's own classes live there
 import "./DrawingPage.css";
 
@@ -158,7 +158,7 @@ function Board({ boardId }) {
     // The socket is shared with other pages: connect it if needed, never
     // disconnect it here
     if (socket.connected) join();
-    else socket.connect();
+    else connectSocket();
 
     return () => {
       active = false;

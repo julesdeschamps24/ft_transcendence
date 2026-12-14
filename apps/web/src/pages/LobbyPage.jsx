@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { apiRequest } from "../lib/api";
-import { socket } from "../lib/socket";
+import { connectSocket, socket } from "../lib/socket";
 import Avatar from "../components/Avatar.jsx";
 import "./LobbyPage.css";
 
@@ -87,7 +87,7 @@ export default function LobbyPage() {
       socket.on("game:started", handleStarted);
       socket.on("connect", handleConnect);
       socket.on("connect_error", handleConnectError);
-      socket.connect();
+      connectSocket();
       if (socket.connected) {
         queueMicrotask(() => {
           if (active && !joinedOnConnection) handleConnect();
