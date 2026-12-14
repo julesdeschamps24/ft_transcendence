@@ -71,7 +71,6 @@ Then open <https://localhost:8443>. The certificate is self-signed, so the brows
 | Command      | What it does                                                               |
 | ------------ | -------------------------------------------------------------------------- |
 | `make`       | Builds and starts everything (`docker compose up --build --detach --wait`) |
-| `make logs`  | Follows the logs of every service                                          |
 | `make down`  | Stops everything; the database and the uploaded files are kept in volumes  |
 | `make clean` | Stops everything and deletes the database and the uploaded files           |
 | `make re`    | `make clean`, then `make`                                                  |
@@ -131,8 +130,8 @@ Generated code was read, run and tested before being merged, and each member rev
 - **Work split**: by feature area, one owner per area (see Team Information). The Tech Lead built the skeleton first (Docker, database, auth, real-time server) so that the others could build on it.
 - **Tracking**: a shared plan written at the start (roles, chosen modules, milestones), then GitHub Issues for the interface fixes and the tasks of the last phase, labelled and assigned to their owner, with the API contract the front needs.
 - **Code flow**: one branch per task, pull requests into `main`, tested by their author before merge, short English commit messages with a type prefix. The rules are in [CONTRIBUTING.md](CONTRIBUTING.md).
-- **Communication**: Discord.
-- **Last phase**: in the final days, Julie and Antonio were no longer available. Jules took the remaining back-end work and part of the front end (two-factor and GitHub screens, the shared board, round votes); Ayoub took the rest of the front end (profile, settings, friends, chat). Both worked from a shared list of issues.
+- **Meetings**: a weekly voice meeting on Discord to review what was done and split the next tasks.
+- **Communication**: Discord, in writing, between the meetings.
 
 ## Technical Stack
 
@@ -208,7 +207,7 @@ Deleting a user deletes their sessions, accounts, friendships, messages, boards,
 | Feature                    | What it does                                                                                                           | Back end       | Front end           |
 | -------------------------- | ---------------------------------------------------------------------------------------------------------------------- | -------------- | ------------------- |
 | Sign-up and sign-in        | Email, unique username and password; session cookie; every route and socket checks the session                         | Jules          | Ayoub               |
-| Two-factor authentication  | Authenticator app (QR code), 10 backup codes, "trust this device", lock after repeated wrong codes                     | Jules          | Jules               |
+| Two-factor authentication  | Authenticator app (QR code), 10 backup codes, "trust this device", lock after repeated wrong codes                     | Jules          | Jules, Ayoub        |
 | Sign-in with GitHub        | OAuth 2.0; a new account gets a username built from the GitHub login                                                   | Jules          | Jules               |
 | Profile and settings       | Public profile with stats and badges; edit username and bio; upload or remove an avatar, default avatar otherwise      | Jules          | Ayoub               |
 | Friends and online status  | Add and remove friends, see who is online, updated live                                                                | Jules          | Ayoub               |
@@ -265,7 +264,7 @@ Major module = 2 points, Minor module = 1 point.
 - **Advanced search**: the gallery filters by words in the title, author and date range, sorts in four orders, and pages with a cursor plus the total count. The filters are kept in the address, so a search can be shared.
 - **Gamification**: four of the listed elements, all stored in the database: a daily challenge, points with a streak bonus, six badges and a leaderboard. The user sees a progress panel and a toast when a badge unlocks; the rules are shown on the challenge page.
 - **OAuth 2.0**: GitHub, through Better Auth. Only the user's public profile and email are requested. A GitHub account whose email already belongs to a password account is refused rather than merged, to prevent account takeover.
-- **Two-factor authentication**: time-based codes from an authenticator app, turned on only after a first valid code, plus single-use backup codes. While the code is pending no session exists, and too many wrong codes require signing in again or lock the 2FA for 15 minutes.
+- **Two-factor authentication**: time-based codes from an authenticator app, turned on only after a first valid code, plus single-use backup codes. While the code is pending no session exists, and too many wrong codes require signing in again or lock the 2FA for 15 minutes. It protects the password sign-in: an account made with GitHub has no password on the site, and its settings explain that its second factor is GitHub's own two-factor authentication.
 - **Real-time collaborative features**: several members draw on the same board at the same time; strokes are broadcast to the room, saved in order and replayed for late arrivals.
 - **Web-based game and multiplayer**: a drawing round for 3 to 8 players (with two, each one would vote for the other: always a tie). The owner starts the round for everyone present in the lobby, and a theme is drawn at random for all of them; each player draws it and submits the drawing; once all drawings are in, each player votes for one drawing that is not theirs. The drawing with the most votes wins, with ties shown as such. The rules are displayed in the lobby.
 
@@ -291,7 +290,7 @@ Major module = 2 points, Minor module = 1 point.
 - Product and planning: priorities, task board, follow-up of the issues.
 - Pages: home, sign-in and sign-up, privacy policy and terms of service, not-found page, navigation and footer.
 - Drawing page and multiplayer mode: lobby, synchronized round start, submissions, results page, export to PNG and publication, likes in the gallery.
-- Last phase: profile, settings and avatar, friends with their online status, and the live chat.
+- Last phase: profile, settings and avatar, friends with their online status, the live chat, and the two-factor settings of accounts made with GitHub.
 - Challenges: starting a round at the same moment for every player and keeping each player's state consistent between the lobby, the drawing page and the results. The server starts the round and sends the same event with the theme to every player of the board at once, and stores the list of players on the board, so each page reads the round from the server instead of keeping it locally.
 
 ### Julie (julifern): Developer, drawing canvas
@@ -306,4 +305,4 @@ Major module = 2 points, Minor module = 1 point.
 - File uploads: shared storage and checks, board files, file picker and progress bar components.
 - Gallery search: filters, sort orders, pagination and the search bar.
 - Gamification: daily challenge, points and streaks, badges, leaderboard, challenge and leaderboard pages.
-- Challenges: merging the upload, search and gamification branches with the multiplayer rounds, which had changed the same database schema, routes and navigation in the meantime.
+- Challenges: merging the upload, search and gamification branches with the multiplayer rounds, which had changed the same database schema, routes and navigation in the meantime. The branches were merged one after the other, each one bringing in the previous: the conflicts were resolved in those merge commits (the gallery keeps the votes of the rounds, search and badges ignore unpublished round drawings), then the result was checked with the migrations on an empty database, the end-to-end test script and the pages.
