@@ -21,7 +21,7 @@ Key features:
 
 ### Prerequisites
 
-- Git, to clone the repository.
+- Git, to clone the repository, and `make`.
 - Docker Engine with the Compose plugin v2 or later (`docker compose`, not the old `docker-compose`). Tested with Docker Engine 29.9 and Docker Compose 5.6.
 - `openssl`, to generate the secrets.
 - Free ports: 8443 for the site, and 5432 for the database (bound to 127.0.0.1 only).
@@ -61,14 +61,22 @@ Key features:
 ### Run
 
 ```bash
-docker compose up --build
+make
 ```
 
-The first build takes a few minutes. Four services start in order: `db` (PostgreSQL), `migrate` (applies the database migrations, then exits), `api` and `web` (nginx). From another terminal, `docker compose ps -a` shows `db`, `api` and `web` as `healthy`, and `migrate` as `Exited (0)`.
+`make` stops at once if `.env` is missing. Otherwise it builds the images and starts the four services in order: `db` (PostgreSQL), `migrate` (applies the database migrations, then exits), `api` and `web` (nginx). It returns once they are ready, which takes a few minutes the first time. `docker compose ps -a` then shows `db`, `api` and `web` as `healthy`, and `migrate` as `Exited (0)`.
 
 Then open <https://localhost:8443>. The certificate is self-signed, so the browser shows a warning the first time: accept it to continue.
 
-Stop everything with `docker compose down`. The database and the uploaded files are kept in Docker volumes; `docker compose down -v` deletes them too.
+| Command      | What it does                                                               |
+| ------------ | -------------------------------------------------------------------------- |
+| `make`       | Builds and starts everything (`docker compose up --build --detach --wait`) |
+| `make logs`  | Follows the logs of every service                                          |
+| `make down`  | Stops everything; the database and the uploaded files are kept in volumes  |
+| `make clean` | Stops everything and deletes the database and the uploaded files           |
+| `make re`    | `make clean`, then `make`                                                  |
+
+Without `make`, `docker compose up --build` does the same as `make`, with the logs in the terminal.
 
 ### Development
 
