@@ -81,26 +81,6 @@
   font-size: 32px;
 }
 
-.challenge-card > label {
-  font-size: 23px;
-  font-weight: 600;
-}
-
-.challenge-card input[type="text"] {
-  padding: 9px 12px;
-  border: 1px solid #d1d5db;
-  border-radius: 8px;
-  color: #4b5563;
-  font:
-    20px Arial,
-    sans-serif;
-}
-
-.challenge-card input[type="text"]:focus {
-  outline: 2px solid #bfdbfe;
-  border-color: #2563eb;
-}
-
 .challenge-hint {
   margin: 0;
   font-family: Arial, sans-serif;

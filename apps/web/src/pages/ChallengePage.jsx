@@ -2,16 +2,11 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import ProgressPanel from "../components/gamification/ProgressPanel.jsx";
 import RewardToast from "../components/gamification/RewardToast.jsx";
-import FilePicker from "../components/upload/FilePicker.jsx";
-import UploadProgress from "../components/upload/UploadProgress.jsx";
-import { request, uploadForm } from "../lib/api.js";
+import { request } from "../lib/api.js";
 import { formatDays, rewardFrom } from "../lib/badges.js";
 import { errorMessage, NETWORK_ERROR } from "../lib/messages.js";
 import "./ChallengePage.css";
 
-// Same rules as the API (apps/api/src/storage.js)
-const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"];
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 // The time left is shown to the minute: no need to redraw every second
 const TICK_MS = 30 * 1000;
 
@@ -26,8 +21,8 @@ function timeLeft(endsAt, now) {
   return hours > 0 ? `Encore ${hours} h ${rest} min` : `Encore ${rest} min`;
 }
 
-// The daily challenge: today's theme and the time left, a form to enter,
-// the day's entries, my progress and the rules
+// The daily challenge: today's theme and the time left, a link to draw an
+// entry, the day's entries, my progress and the rules
 export default function ChallengePage() {
   // undefined while loading, false when nobody is signed in
   const [signedIn, setSignedIn] = useState(undefined);
@@ -161,15 +156,7 @@ export default function ChallengePage() {
         <MyEntry entry={myEntry} streak={myStreak} />
       ) : (
         left && (
-          <EntryForm
-            day={challenge.day}
-            points={myPoints}
-            streak={myStreak}
-            onEntered={(entered) => {
-              setReward(entered);
-              setReloadKey((k) => k + 1);
-            }}
-          />
+          <JoinCard day={challenge.day} points={myPoints} streak={myStreak} />
         )
       )}
 
@@ -222,65 +209,11 @@ export default function ChallengePage() {
   );
 }
 
-// Enters the challenge: publishes the image in the gallery, then enters it
-function EntryForm({ day, points, streak, onEntered }) {
-  const [title, setTitle] = useState("");
-  const [file, setFile] = useState(null);
-  // null when nothing is being sent, otherwise from 0 to 1
-  const [progress, setProgress] = useState(null);
-  const [error, setError] = useState("");
-
-  async function handleSubmit(event) {
-    event.preventDefault();
-    const trimmed = title.trim();
-    if (!trimmed) {
-      setError("Donne un titre à ton dessin.");
-      return;
-    }
-    if (!file) {
-      setError("Choisis une image.");
-      return;
-    }
-    const form = new FormData();
-    form.append("title", trimmed);
-    form.append("image", file);
-    setError("");
-    setProgress(0);
-    try {
-      const published = await uploadForm("/api/drawings", form, setProgress);
-      if (published.status !== 201) {
-        setError(errorMessage(published));
-        return;
-      }
-      const entered = await request(`/api/challenges/${day}/entries`, {
-        method: "POST",
-        json: { drawingId: published.body.drawing.id },
-      });
-      if (entered.status !== 201) {
-        // The first step went through: the drawing is in the gallery
-        setError(
-          `${errorMessage(entered)} Ton dessin est quand même publié dans la galerie.`,
-        );
-        return;
-      }
-      onEntered(
-        rewardFrom({
-          points: entered.body.entry.points,
-          streak: entered.body.streak,
-          badges: [...published.body.newBadges, ...entered.body.newBadges],
-        }),
-      );
-    } catch {
-      setError(NETWORK_ERROR);
-    } finally {
-      setProgress(null);
-    }
-  }
-
-  const sending = progress !== null;
-
+// Entering is drawing: the drawing page (/draw?defi=<day>) publishes the
+// drawing, enters it, then comes back here with the reward
+function JoinCard({ day, points, streak }) {
   return (
-    <form className="challenge-card" onSubmit={handleSubmit} noValidate>
+    <section className="challenge-card">
       <h2>Participer</h2>
       <p className="challenge-hint">
         Ta participation rapportera {points} points
@@ -290,39 +223,11 @@ function EntryForm({ day, points, streak, onEntered }) {
       </p>
       <Link
         to={`/draw?defi=${day}`}
-        className="mb-4 block rounded-xl bg-blue-600 p-3 text-center text-2xl font-bold text-white no-underline shadow-[4px_5px_0_#bfdbfe] hover:bg-blue-700"
+        className="block rounded-xl bg-blue-600 p-3 text-center text-2xl font-bold text-white no-underline shadow-[4px_5px_0_#bfdbfe] hover:bg-blue-700"
       >
         Dessiner ma participation
       </Link>
-      <p className="challenge-hint">Ou envoie une image déjà prête :</p>
-      <label htmlFor="entry-title">Titre</label>
-      <input
-        id="entry-title"
-        type="text"
-        value={title}
-        maxLength={100}
-        required
-        onChange={(event) => setTitle(event.target.value)}
-        disabled={sending}
-      />
-      <FilePicker
-        id="entry-image"
-        label="Image"
-        types={IMAGE_TYPES}
-        maxBytes={MAX_IMAGE_BYTES}
-        file={file}
-        onChange={setFile}
-      />
-      {sending && <UploadProgress value={progress} />}
-      {error && (
-        <p className="challenge-error" role="alert">
-          {error}
-        </p>
-      )}
-      <button type="submit" disabled={sending}>
-        {sending ? "Envoi..." : "Participer avec cette image"}
-      </button>
-    </form>
+    </section>
   );
 }
 
