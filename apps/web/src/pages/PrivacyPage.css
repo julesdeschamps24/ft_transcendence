@@ -53,6 +53,17 @@
   margin: 0 0 16px;
 }
 
+/* Tailwind's reset removes the bullets of every list */
+.privacy-content ul {
+  margin: 0 0 16px;
+  padding-left: 20px;
+  list-style: disc;
+}
+
+.privacy-content li {
+  margin-bottom: 6px;
+}
+
 @media (max-width: 720px) {
   .privacy-page {
     padding: 18px 14px;
