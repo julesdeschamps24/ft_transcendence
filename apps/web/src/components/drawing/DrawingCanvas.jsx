@@ -1,7 +1,7 @@
 import { MAX_STROKE_POINTS, MAX_PREVIEW_POINTS, PREVIEW_EVERY_MS, newId, makeCanvas, paintStroke, paintStrokes } from "./strokes.js";
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { hsvaToHex } from "@uiw/react-color";
-import { DrawingToolbar } from "./DrawingToolbar.jsx";
+import DrawingToolbar from "./DrawingToolbar.jsx";
 
 // Shared board mode starts when onStrokeEnd is given: the server then owns
 // the strokes. Finished strokes go to onStrokeEnd and stay on top as pending

@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 // A free drawing and its title are kept in this tab (sessionStorage), so that
 // leaving the page, to sign in for example, does not lose them. They come
@@ -16,12 +16,12 @@ function keep(key, value) {
   }
 }
 
-function forgetDraft() {
+export function forgetDraft() {
   sessionStorage.removeItem(DRAFT_IMAGE);
   sessionStorage.removeItem(DRAFT_TITLE);
 }
 
-export function useDrawingDraft(canvasRef, keepsDraft, setStatus) {
+export function useDrawingDraft(keepsDraft, canvasRef, setStatus) {
     const [title, setTitle] = useState(() => (keepsDraft ? sessionStorage.getItem(DRAFT_TITLE) ?? "" : ""));
 
     useEffect(() => {
