@@ -5,7 +5,7 @@ export const PREVIEW_EVERY_MS = 50;
 
 // crypto.randomUUID only exists on https pages and localhost: an http page
 // opened from another machine builds the v4 UUID itself
-function newId() {
+export function newId() {
     if (crypto.randomUUID) return crypto.randomUUID();
     const b = crypto.getRandomValues(new Uint8Array(16));
     b[6] = (b[6] & 0x0f) | 0x40;
@@ -14,7 +14,7 @@ function newId() {
     return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 }
 
-function makeCanvas(width, height) {
+export function makeCanvas(width, height) {
     const canvas = document.createElement("canvas");
     canvas.width = width;
     canvas.height = height;
@@ -43,7 +43,7 @@ function traceStroke(ctx, { tool, color, size, points }) {
 // once with its opacity, like the live canvas: otherwise overlapping
 // segments come out darker. Only its bounding box is touched, so replaying
 // thousands of strokes stays fast.
-function paintStroke(ctx, stroke, scratch) {
+export function paintStroke(ctx, stroke, scratch) {
     const opacity = stroke.opacity ?? 1;
     if (stroke.tool === "eraser" || opacity >= 1) {
         traceStroke(ctx, stroke);
@@ -69,7 +69,7 @@ function paintStroke(ctx, stroke, scratch) {
 }
 
 // Replays strokes in list order: an eraser only removes what came before it
-function paintStrokes(canvas, strokes, scratch) {
+export function paintStrokes(canvas, strokes, scratch) {
     const ctx = canvas.getContext("2d");
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     for (const stroke of strokes) paintStroke(ctx, stroke, scratch);

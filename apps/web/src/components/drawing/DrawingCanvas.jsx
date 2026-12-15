@@ -1,6 +1,7 @@
-import { MAX_STROKE_POINTS, MAX_PREVIEW_POINTS, PREVIEW_EVERY_MS, newId, makeCanvas, paintStrokes } from "./strokes.js";
+import { MAX_STROKE_POINTS, MAX_PREVIEW_POINTS, PREVIEW_EVERY_MS, newId, makeCanvas, paintStroke, paintStrokes } from "./strokes.js";
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { hsvaToHex } from "@uiw/react-color";
+import { DrawingToolbar } from "./DrawingToolbar.jsx";
 
 // Shared board mode starts when onStrokeEnd is given: the server then owns
 // the strokes. Finished strokes go to onStrokeEnd and stay on top as pending
@@ -8,13 +9,8 @@ import { hsvaToHex } from "@uiw/react-color";
 // replace the local history. Without these props nothing changes.
 // Alone, onChange is called after each stroke, undo or reset: the parent can
 // then keep the drawing with toDataURL and put it back with loadDataURL.
-const DrawingCanvas = forwardRef(function DrawingCanvas({
-    players, myId,
-    // sheet size in canvas pixels; a shared board passes the server's units
-    width = 540, height = 540,
-    onStrokeEnd, onStrokePreview, onStrokeCancel, onUndo, onClear,
-    onChange,
-}, ref) {
+const DrawingCanvas = forwardRef(function DrawingCanvas({ players, myId, width = 540, height = 540,
+        onStrokeEnd, onStrokePreview, onStrokeCancel, onUndo, onClear, onChange, }, ref) {
     // dimensions, player layers
     const W = width, H = height;
     const shared = Boolean(onStrokeEnd);

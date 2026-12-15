@@ -1,4 +1,4 @@
-import { Colorful, hsvaToHex } from "@uiw/react-color";
+import { Colorful } from "@uiw/react-color";
 import resetIcon from "../../imgs/reset.png";
 import penIcon from "../../imgs/stylo.png";
 import arrowIcon from "../../imgs/fleche.png";
@@ -16,7 +16,6 @@ export default function DrawingToolbar({ hsva, setHsva, color, tool, setTool, si
         { hex: "#a855f7", hsva: { h: 271, s: 67, v: 97, a: 1 } },
     ];
     const selectColor = (nextColor) => setHsva(nextColor.hsva);
-    const color = hsvaToHex(hsva);
     return (<aside className="drawing-sidebar" aria-label="Drawing settings">
 				<div className="drawing-color-preview" style={{ backgroundColor: color }}>
 					<span>Couleur</span>
@@ -62,10 +61,10 @@ export default function DrawingToolbar({ hsva, setHsva, color, tool, setTool, si
 						>
 							<img src={eraserIcon} alt="" />
 						</button>
-						<button className="drawing-tool" onClick={onUndo ?? undo} title="Undo" aria-label="Undo">
+						<button className="drawing-tool" onClick={onUndo} title="Undo" aria-label="Undo">
 							<img src={arrowIcon} alt="" />
 						</button>
-						<button className="drawing-tool" onClick={onClear ?? resetCanvas} title="Reset canvas" aria-label="Reset canvas">
+						<button className="drawing-tool" onClick={onReset} title="Reset canvas" aria-label="Reset canvas">
 							<img src={resetIcon} alt="" />
 						</button>
 					</div>

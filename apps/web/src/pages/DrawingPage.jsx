@@ -1,3 +1,4 @@
+import { forgetDraft, useDrawingDraft } from "../components/drawing/useDrawingDraft.js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import DrawingCanvas from "../components/drawing/DrawingCanvas";
@@ -16,27 +17,6 @@ const ERRORS = {
   CHALLENGE_CLOSED: "Ce défi est terminé.",
 };
 
-// A free drawing and its title are kept in this tab (sessionStorage), so that
-// leaving the page, to sign in for example, does not lose them. They come
-// back on the next visit to /draw and are removed once published.
-const DRAFT_IMAGE = "drawing-draft-image";
-const DRAFT_TITLE = "drawing-draft-title";
-
-// Returns false when the browser refuses (storage full or turned off)
-function keep(key, value) {
-  try {
-    sessionStorage.setItem(key, value);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-function forgetDraft() {
-  sessionStorage.removeItem(DRAFT_IMAGE);
-  sessionStorage.removeItem(DRAFT_TITLE);
-}
-
 // Three ways in:
 // - /draw: the drawing goes to the gallery
 // - /draw?defi=<day>: to the gallery, then into that day's challenge
@@ -49,8 +29,8 @@ export default function DrawingPage() {
   const challengeDay = boardId ? null : searchParams.get("defi");
   const keepsDraft = !boardId && !challengeDay;
   const canvasRef = useRef(null);
-  const [title, setTitle] = useState(() => (keepsDraft ? sessionStorage.getItem(DRAFT_TITLE) ?? "" : ""));
   const [status, setStatus] = useState("");
+  const { title, changeTitle, saveDrawing } = useDrawingDraft(keepsDraft, canvasRef, setStatus);
   const [isPublishing, setIsPublishing] = useState(false);
   const [alreadySubmitted, setAlreadySubmitted] = useState(false);
   const [needsSignIn, setNeedsSignIn] = useState(false);
@@ -88,29 +68,6 @@ export default function DrawingPage() {
       active = false;
     };
   }, [boardId, navigate, showError]);
-
-  // Free drawing: the drawing kept in this tab, if any
-  useEffect(() => {
-    if (!keepsDraft) return;
-    const image = sessionStorage.getItem(DRAFT_IMAGE);
-    if (!image) return;
-    canvasRef.current.loadDataURL(image).catch(() => {
-      sessionStorage.removeItem(DRAFT_IMAGE);
-      setStatus("Ton dessin précédent n'a pas pu être rechargé.");
-    });
-  }, [keepsDraft]);
-
-  // After each stroke, undo or reset
-  const saveDrawing = () => {
-    if (keepsDraft && !keep(DRAFT_IMAGE, canvasRef.current.toDataURL())) {
-      setStatus("Ton navigateur refuse de garder ce dessin : il sera perdu si tu quittes la page.");
-    }
-  };
-
-  const changeTitle = (value) => {
-    setTitle(value);
-    if (keepsDraft) keep(DRAFT_TITLE, value);
-  };
 
   // Free drawing, signed out: said before drawing, not when publishing
   useEffect(() => {
