@@ -9,7 +9,7 @@ import DrawingToolbar from "./DrawingToolbar.jsx";
 // replace the local history. Without these props nothing changes.
 // Alone, onChange is called after each stroke, undo or reset: the parent can
 // then keep the drawing with toDataURL and put it back with loadDataURL.
-const DrawingCanvas = forwardRef(function DrawingCanvas({ players, myId, width = 540, height = 540,
+const DrawingCanvas = forwardRef(function DrawingCanvas({ players, myId, width = 1080, height = 1080,
         onStrokeEnd, onStrokePreview, onStrokeCancel, onUndo, onClear, onChange, }, ref) {
     // dimensions, player layers
     const W = width, H = height;
@@ -514,7 +514,8 @@ const DrawingCanvas = forwardRef(function DrawingCanvas({ players, myId, width =
 							}}
 							width={W}
 							height={H}
-							style={{ position: "absolute", inset: 0, width: "100%", height: "100%", zIndex: i * 2, pointerEvents: "none" }}
+							style={{ position: "absolute", inset: 0, width: "100%", height: "100%", zIndex: i * 2, pointerEvents: "none",
+                                imageRendering: view.z > 1 ? "pixelated" : "auto" }}
 						/>
 					))}
 					<canvas
@@ -522,7 +523,7 @@ const DrawingCanvas = forwardRef(function DrawingCanvas({ players, myId, width =
 						width={W}
 						height={H}
 						style={{ position: "absolute", inset: 0, width: "100%", height: "100%", zIndex: myIndex * 2 + 1,
-								pointerEvents: "none", opacity }}
+								pointerEvents: "none", opacity, imageRendering: view.z > 1 ? "pixelated" : "auto"}}
 					/>
 				</div>
 			</div>
