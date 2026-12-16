@@ -1,8 +1,10 @@
+import { forgetDraft, useDrawingDraft } from "../components/drawing/useDrawingDraft.js";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import DrawingCanvas from "../components/drawing/DrawingCanvas";
 import { apiRequest } from "../lib/api";
 import { rewardFrom } from "../lib/badges.js";
+import { withNext } from "../lib/next.js";
 
 const ERRORS = {
   UNAUTHENTICATED: "Connecte-toi pour enregistrer ton dessin.",
@@ -20,12 +22,14 @@ const ERRORS = {
 // - /draw/<boardId>: a multiplayer round, sent to the other players
 export default function DrawingPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { boardId } = useParams();
   const [searchParams] = useSearchParams();
   const challengeDay = boardId ? null : searchParams.get("defi");
+  const keepsDraft = !boardId && !challengeDay;
   const canvasRef = useRef(null);
-  const [title, setTitle] = useState("");
   const [status, setStatus] = useState("");
+  const { title, changeTitle, saveDrawing } = useDrawingDraft(keepsDraft, canvasRef, setStatus);
   const [isPublishing, setIsPublishing] = useState(false);
   const [alreadySubmitted, setAlreadySubmitted] = useState(false);
   const [needsSignIn, setNeedsSignIn] = useState(false);
@@ -147,10 +151,12 @@ export default function DrawingPage() {
       if (challengeDay) {
         await enterChallenge(published);
       } else {
+        forgetDraft();
         navigate("/gallery", { state: { reward: rewardFrom({ badges: published.newBadges }) } });
       }
     } catch (error) {
       if (error.message === "ALREADY_PUBLISHED") {
+        if (keepsDraft) forgetDraft();
         navigate("/gallery");
         return;
       }
@@ -176,7 +182,7 @@ export default function DrawingPage() {
             )}
           </header>
         )}
-        <DrawingCanvas ref={canvasRef} players={[{ id: 1, name: "me" }]} myId={1} />
+        <DrawingCanvas ref={canvasRef} players={[{ id: 1, name: "me" }]} myId={1} onChange={saveDrawing} />
         {/* On a computer the canvas is taller than the screen: the form goes
             above it, so the publish button shows without scrolling */}
         <form className="box-border w-full max-w-[820px] rounded-xl border border-gray-200 bg-white px-[18px] py-3.5 shadow-[0_5px_16px_rgb(15_23_42_/_7%)] lg:-order-1" onSubmit={publishDrawing}>
@@ -186,7 +192,7 @@ export default function DrawingPage() {
               className="min-w-0 flex-1 rounded-lg border border-gray-300 px-3 py-2.5 font-[inherit] focus:border-blue-600 focus:outline-2 focus:outline-blue-200"
               id="drawing-title"
               value={title}
-              onChange={(event) => setTitle(event.target.value)}
+              onChange={(event) => changeTitle(event.target.value)}
               maxLength={100}
               placeholder="Mon dessin"
             />
@@ -201,8 +207,9 @@ export default function DrawingPage() {
               {status}
               {alreadySubmitted && <> <Link to={`/results/${boardId}`}>Voir les résultats.</Link></>}
               {challengeDay && <> <Link to="/challenge">Voir le défi du jour.</Link></>}
-              {/* A new tab: the drawing stays on this one, ready to publish once signed in */}
-              {needsSignIn && <> <Link to="/signin" target="_blank" rel="noopener">Se connecter</Link></>}
+              {/* Signing in comes back to this page. A free drawing is kept meanwhile */}
+              {needsSignIn && <> <Link to={withNext("/signin", location.pathname + location.search)}>Se connecter</Link></>}
+              {needsSignIn && keepsDraft && " Ton dessin t'attendra ici."}
             </p>
           )}
         </form>

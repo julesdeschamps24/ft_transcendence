@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router';
 import { apiRequest } from '../lib/api';
-import { socket } from '../lib/socket';
+import { withNext } from '../lib/next.js';
+import { connectSocket, socket } from '../lib/socket';
 import Avatar from './Avatar.jsx';
 
 // Shared look of every link and button of the menu. NavLink tells us when a
@@ -14,6 +15,10 @@ const itemClass = (isActive = false) =>
 
 function Nav() {
   const navigate = useNavigate();
+  const location = useLocation();
+  // Signing in from the menu comes back to the current page, a drawing
+  // included. Not from a sign-in page itself: it keeps its own ?next=
+  const here = location.pathname.startsWith('/sign') ? null : location.pathname + location.search;
   const [user, setUser] = useState(null);
   // Mobile only: is the menu open?
   const [open, setOpen] = useState(false);
@@ -21,13 +26,13 @@ function Nav() {
   useEffect(() => {
     // The socket stays open while someone is signed in, on every page:
     // friends see them online and they get chat messages anywhere.
-    // connect() does nothing if the socket is already open.
+    // connectSocket() does nothing if the socket is already open or opening.
     const loadSession = () => {
       apiRequest('/api/auth/get-session')
         .then((result) => {
           const nextUser = result?.user ?? null;
           setUser(nextUser);
-          if (nextUser) socket.connect();
+          if (nextUser) connectSocket();
           else socket.disconnect();
         })
         .catch(() => setUser(null));
@@ -120,8 +125,8 @@ function Nav() {
           </>
         ) : (
           <>
-            {item('/signin', 'Connexion')}
-            {item('/signup', 'Inscription')}
+            {item(withNext('/signin', here), 'Connexion')}
+            {item(withNext('/signup', here), 'Inscription')}
           </>
         )}
       </ul>

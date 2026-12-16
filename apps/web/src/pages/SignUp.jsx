@@ -1,12 +1,15 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import GitHubButton from "../components/GitHubButton.jsx";
 import { apiRequest } from "../lib/api";
+import { nextFrom, withNext } from "../lib/next.js";
 import closeEye from "../imgs/closeEye.png";
 import openEye from "../imgs/openEye.png";
 
 export default function SignUp() {
   const navigate = useNavigate();
+  // The page to come back to once signed up (/signup?next=...)
+  const next = nextFrom(useSearchParams()[0]);
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [isConfirmationVisible, setIsConfirmationVisible] = useState(false);
   const [password, setPassword] = useState("");
@@ -51,7 +54,7 @@ export default function SignUp() {
       });
       // Signed in by the sign-up itself: straight to the site
       window.dispatchEvent(new Event("auth-changed"));
-      navigate("/");
+      navigate(next);
     } catch (requestErrorValue) {
       if (requestErrorValue.status === 429) {
         setRequestError("Trop de tentatives d'inscription. Patiente quelques instants puis réessaie.");
@@ -180,9 +183,9 @@ export default function SignUp() {
         {requestError && <p className="mt-3 mb-1 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-left font-sans text-sm leading-[1.35] text-red-700" role="alert">{requestError}</p>}
 
         <button className="mt-2 cursor-pointer rounded-[10px] border-0 bg-blue-600 px-5 py-2.5 text-[25px] font-bold text-white shadow-[3px_4px_0_#bfdbfe] transition duration-300 hover:-translate-y-0.5 hover:bg-blue-700" type="submit">Créer mon compte</button>
-        <GitHubButton />
+        <GitHubButton next={next} />
         <p className="mt-6 mb-0 text-center text-[21px]">
-          Déjà inscrit ? <Link className="font-semibold text-blue-600" to="/signin">Se connecter</Link>
+          Déjà inscrit ? <Link className="font-semibold text-blue-600" to={withNext("/signin", next)}>Se connecter</Link>
         </p>
       </form>
     </section>

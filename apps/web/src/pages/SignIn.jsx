@@ -2,12 +2,15 @@ import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import GitHubButton from "../components/GitHubButton.jsx";
 import { apiRequest } from "../lib/api";
+import { nextFrom, withNext } from "../lib/next.js";
 import closeEye from "../imgs/closeEye.png";
 import openEye from "../imgs/openEye.png";
 
 export default function SignIn() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
+  // The page to come back to once signed in (/signin?next=...)
+  const next = nextFrom(params);
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [error, setError] = useState("");
   // Back from GitHub after a failed sign-in: /signin?error=oauth, plus
@@ -33,11 +36,11 @@ export default function SignIn() {
       });
       // The account has 2FA: no session yet, the code page finishes the sign-in
       if (result?.twoFactorRedirect) {
-        navigate("/signin/2fa");
+        navigate(withNext("/signin/2fa", next));
         return;
       }
       window.dispatchEvent(new Event("auth-changed"));
-      navigate("/");
+      navigate(next);
     } catch (requestError) {
       if (requestError.status === 429) {
         setError("Trop de tentatives de connexion. Patiente quelques instants puis réessaie.");
@@ -88,9 +91,9 @@ export default function SignIn() {
 
         <button className="mt-2 cursor-pointer rounded-[10px] border-0 bg-blue-600 px-5 py-2.5 text-[25px] font-bold text-white shadow-[3px_4px_0_#bfdbfe] transition duration-300 hover:-translate-y-0.5 hover:bg-blue-700" type="submit">Se connecter</button>
         {(error || oauthError) && <p className="mt-3 mb-1 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-left font-sans text-sm leading-[1.35] text-red-700" role="alert">{error || oauthError}</p>}
-        <GitHubButton />
+        <GitHubButton next={next} />
         <p className="mt-6 mb-0 text-center text-[21px]">
-          Pas encore de compte ? <Link className="font-semibold text-blue-600" to="/signup">S&apos;inscrire</Link>
+          Pas encore de compte ? <Link className="font-semibold text-blue-600" to={withNext("/signup", next)}>S&apos;inscrire</Link>
         </p>
       </form>
     </section>
