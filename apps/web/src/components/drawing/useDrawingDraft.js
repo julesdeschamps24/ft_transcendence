@@ -32,7 +32,7 @@ export function useDrawingDraft(keepsDraft, canvasRef, setStatus) {
         sessionStorage.removeItem(DRAFT_IMAGE);
         setStatus("Ton dessin précédent n'a pas pu être rechargé.");
         });
-    }, [keepsDraft]);
+    }, [keepsDraft, canvasRef, setStatus]);
 
     // After each stroke, undo or reset
     const saveDrawing = () => {

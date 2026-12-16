@@ -3,7 +3,6 @@ import { Link, useNavigate, useParams } from "react-router";
 import { apiRequest } from "../lib/api";
 import { connectSocket, socket } from "../lib/socket";
 import Avatar from "../components/Avatar.jsx";
-import "./LobbyPage.css";
 
 function playerName(player) {
   return player.displayUsername ?? player.username;
@@ -138,10 +137,10 @@ export default function LobbyPage() {
   const onlineCount = presenceReceived ? players.length : 0;
 
   return (
-    <main className="lobby-page">
-      <section className="lobby-card">
-        <p className="lobby-kicker">Salon multijoueur</p>
-        <h1>{board?.title ?? (signedOut ? "Rejoindre le salon" : "Chargement du salon...")}</h1>
+    <main className="box-border grid min-h-[65vh] place-items-center bg-[#f7f7f8] px-5 py-10">
+      <section className="box-border w-full max-w-[760px] rounded-[18px] border border-gray-200 bg-white p-8 text-center text-gray-600 shadow-[5px_6px_0_#e5e7eb] max-[520px]:px-4 max-[520px]:py-[22px]">
+        <p className="m-0 font-hand text-[25px] text-gray-400">Salon multijoueur</p>
+        <h1 className="m-0 mb-[22px] font-hand text-[clamp(36px,6vw,56px)] text-gray-600">{board?.title ?? (signedOut ? "Rejoindre le salon" : "Chargement du salon...")}</h1>
         {signedOut && (
           <p className="text-xl text-gray-600">
             <Link to="/signin" className="font-bold text-blue-600 underline">
@@ -151,23 +150,23 @@ export default function LobbyPage() {
           </p>
         )}
         {board?.code && (
-          <div className="lobby-invite">
-            <span>Code à partager</span>
-            <strong>{board.code}</strong>
-            <button type="button" onClick={copyCode}>Copier le code</button>
+          <div className="flex flex-wrap items-center justify-center gap-3 rounded-xl border border-dashed border-blue-300 bg-blue-50 p-3.5">
+            <span className="w-full text-sm text-gray-500">Code à partager</span>
+            <strong className="font-mono text-2xl tracking-[3px] text-blue-700">{board.code}</strong>
+            <button className="cursor-pointer rounded-[9px] border-0 bg-blue-600 px-[18px] py-2.5 font-bold text-white shadow-[3px_4px_0_#bfdbfe]" type="button" onClick={copyCode}>Copier le code</button>
           </div>
         )}
         {board && (
           <>
-            <p className="lobby-count">
+            <p className="my-6 mb-3.5 text-[17px] font-bold">
               {onlineCount} / {board.maxPlayers} joueurs connectés
             </p>
-            <div className="lobby-players" aria-label="Joueurs connectés">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(120px,1fr))] gap-3.5" aria-label="Joueurs connectés">
               {players.map((player) => (
-                <article className="lobby-player" key={player.id}>
+                <article className="flex min-w-0 flex-col items-center gap-1.5 rounded-xl border border-gray-200 bg-gray-50 p-3">
                   <Avatar user={player} size={64} className="border-[3px] border-blue-100" />
                   {/* A new tab: leaving this page would take the player out of the salon */}
-                  <strong>
+                  <strong className="max-w-full overflow-hidden text-ellipsis whitespace-nowrap text-gray-700">
                     <Link
                       to={`/users/${encodeURIComponent(player.username)}`}
                       target="_blank"
@@ -177,17 +176,17 @@ export default function LobbyPage() {
                       {playerName(player)}
                     </Link>
                   </strong>
-                  {player.id === board.ownerId && <small>Créateur</small>}
+                  {player.id === board.ownerId && <small className="text-xs text-violet-600">Créateur</small>}
                 </article>
               ))}
               {Array.from({ length: Math.max(0, Math.min(board.maxPlayers, 8) - players.length) }, (_, index) => (
-                <article className="lobby-player lobby-player--empty" key={`empty-${index}`}>
-                  <span className="lobby-player-placeholder" aria-hidden="true">?</span>
+                <article className="flex min-w-0 flex-col items-center gap-1.5 rounded-xl border border-gray-200 bg-gray-50 p-3 text-gray-400" key={`empty-${index}`}>
+                  <span className="grid h-16 w-16 place-items-center rounded-full border-[3px] border-dashed border-gray-300 bg-white font-hand text-[32px] font-bold text-gray-400" aria-hidden="true">?</span>
                   <strong>En attente...</strong>
                 </article>
               ))}
             </div>
-            <p className="lobby-waiting">
+            <p className="my-[22px] text-gray-500">
               {onlineCount < MIN_PLAYERS
                 ? `En attente de joueurs : il en faut au moins ${MIN_PLAYERS} pour commencer.`
                 : board.code
@@ -205,7 +204,7 @@ export default function LobbyPage() {
             </section>
             {/* A new tab: leaving this page would take the player out of the salon */}
             <Link
-              className="lobby-files-link"
+              className="mb-[18px] block font-bold text-blue-600"
               to={`/boards/${board.id}/files`}
               target="_blank"
               rel="noopener"
@@ -223,7 +222,7 @@ export default function LobbyPage() {
             </Link>
             {Boolean(board.code) && (
               <button
-                className="lobby-start"
+                className="cursor-pointer rounded-[9px] border-0 bg-blue-600 px-[18px] py-2.5 font-bold text-white shadow-[3px_4px_0_#bfdbfe] disabled:cursor-not-allowed disabled:bg-gray-400 disabled:shadow-[3px_4px_0_#e5e7eb]"
                 type="button"
                 disabled={onlineCount < MIN_PLAYERS || isStarting}
                 onClick={startGame}
@@ -233,7 +232,7 @@ export default function LobbyPage() {
             )}
           </>
         )}
-        {error && <p className="lobby-page-error" role="alert">{error}</p>}
+        {error && <p className="mt-[18px] mb-0 text-red-700" role="alert">{error}</p>}
       </section>
     </main>
   );

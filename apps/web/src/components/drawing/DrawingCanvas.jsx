@@ -170,7 +170,7 @@ const DrawingCanvas = forwardRef(function DrawingCanvas({ players, myId, width =
     // colors
     const [hsva, setHsva] = useState({ h: 0, s: 0, v: 0, a: 1 });
     const color = hsvaToHex(hsva);
-    
+
     const clampView = ({ x, y, z }) => {
         const viewport = viewportRef.current;
         if (!viewport) return { x, y, z };
@@ -187,7 +187,7 @@ const DrawingCanvas = forwardRef(function DrawingCanvas({ players, myId, width =
     };
 
     const pos = (e) => {
-        
+
         const r = stageRef.current.getBoundingClientRect();
         return [
             ((e.clientX - r.left) * W) / r.width,
@@ -390,7 +390,7 @@ const DrawingCanvas = forwardRef(function DrawingCanvas({ players, myId, width =
 
         // remove pan state
         panStart.current = null;
-        
+
         if (!last.current) return;
             last.current = null;
         if (shared) {
@@ -481,13 +481,13 @@ const DrawingCanvas = forwardRef(function DrawingCanvas({ players, myId, width =
     }, []);
 
     return (
-	<div className="drawing-canvas">
-		<div className="drawing-workspace">
+	<div className="flex w-[min(1180px,100%)] flex-col items-center gap-[18px]">
+		<div className="grid w-fit max-w-full grid-cols-[minmax(0,820px)_235px] items-stretch justify-center gap-2 max-[640px]:flex max-[640px]:flex-col">
 			<div
-				// DrawingPage.css forces a square with !important: an
-				// important utility (layered) wins over it for other sizes.
+				// The square is the default canvas aspect ratio; other sheet
+				// sizes override it with their own aspect ratio below.
 				// self-start: the grid would stretch it to the sidebar's height.
-				className={W === H ? "drawing-viewport" : "drawing-viewport self-start aspect-(--sheet-ratio)!"}
+				className={`relative h-auto min-h-0 w-[min(820px,100%)] aspect-square! touch-none overflow-hidden rounded border border-gray-300 bg-gray-300 shadow-[0_10px_24px_rgb(15_23_42_/_9%)] max-[640px]:w-full ${W === H ? "" : "self-start aspect-(--sheet-ratio)!"}`}
 				ref={viewportRef}
 				style={{ aspectRatio: `${W} / ${H}`, "--sheet-ratio": `${W} / ${H}`,
 						cursor: spaceHeld ? "grab" : "crosshair" }}

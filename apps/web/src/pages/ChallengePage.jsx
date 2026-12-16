@@ -5,7 +5,6 @@ import RewardToast from "../components/gamification/RewardToast.jsx";
 import { request } from "../lib/api.js";
 import { formatDays, rewardFrom } from "../lib/badges.js";
 import { errorMessage, NETWORK_ERROR } from "../lib/messages.js";
-import "./ChallengePage.css";
 
 // The time left is shown to the minute: no need to redraw every second
 const TICK_MS = 30 * 1000;
@@ -104,21 +103,21 @@ export default function ChallengePage() {
   }, []);
 
   if (signedIn === undefined || (signedIn && !today && !loadError)) {
-    return <main className="challenge" aria-busy="true" />;
+    return <main className="mx-auto box-border max-w-[1080px] px-4 pt-10 pb-[72px] font-hand text-gray-500 sm:px-10 sm:pt-14 sm:pb-24" aria-busy="true" />;
   }
 
   if (!signedIn || !today) {
     return (
-      <main className="challenge">
-        <p className="challenge-kicker">Défi du jour</p>
-        <h1>Un thème par jour</h1>
+      <main className="mx-auto box-border max-w-[1080px] px-4 pt-10 pb-[72px] font-hand text-gray-500 sm:px-10 sm:pt-14 sm:pb-24">
+        <p className="m-0 text-center text-[28px] text-gray-400">Défi du jour</p>
+        <h1 className="m-0 text-center text-[clamp(40px,7vw,72px)] leading-[1.1] text-gray-600 [overflow-wrap:anywhere]">Un thème par jour</h1>
         {loadError ? (
-          <p className="challenge-error" role="alert">
+          <p className="m-0 font-sans text-sm text-red-600" role="alert">
             {loadError}
           </p>
         ) : (
-          <p className="challenge-empty">
-            <Link to="/signin">Connecte-toi</Link> pour découvrir le thème du
+          <p className="my-4 text-center text-[26px]">
+            <Link className="text-blue-600" to="/signin">Connecte-toi</Link> pour découvrir le thème du
             jour et participer.
           </p>
         )}
@@ -130,15 +129,15 @@ export default function ChallengePage() {
   const left = timeLeft(challenge.endsAt, now);
 
   return (
-    <main className="challenge">
-      <p className="challenge-kicker">Défi du jour</p>
-      <h1>{challenge.theme}</h1>
-      <p className="challenge-time">
+    <main className="mx-auto box-border max-w-[1080px] px-4 pt-10 pb-[72px] font-hand text-gray-500 sm:px-10 sm:pt-14 sm:pb-24">
+      <p className="m-0 text-center text-[28px] text-gray-400">Défi du jour</p>
+      <h1 className="m-0 text-center text-[clamp(40px,7vw,72px)] leading-[1.1] text-gray-600 [overflow-wrap:anywhere]">{challenge.theme}</h1>
+      <p className="mt-2 mb-8 text-center text-[26px]">
         {left ? `${left} pour participer.` : "Ce défi est terminé."}
       </p>
       {!left && (
         <button
-          className="challenge-next"
+          className="mx-auto mt-[-16px] mb-8 block cursor-pointer rounded-[10px] border-0 bg-blue-600 px-5 py-2.5 text-2xl font-bold text-white shadow-[3px_4px_0_#bfdbfe] hover:bg-blue-700 disabled:cursor-progress disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800"
           type="button"
           onClick={() => setReloadKey((k) => k + 1)}
         >
@@ -147,7 +146,7 @@ export default function ChallengePage() {
       )}
 
       {loadError && (
-        <p className="challenge-error" role="alert">
+        <p className="mb-6 font-sans text-sm text-center text-red-600" role="alert">
           {loadError}
         </p>
       )}
@@ -160,18 +159,18 @@ export default function ChallengePage() {
         )
       )}
 
-      <section className="challenge-section">
-        <h2>Les participations du jour</h2>
-        <p className="challenge-count">
+      <section className="mt-12">
+        <h2 className="mb-2 mt-0 text-4xl text-gray-600">Les participations du jour</h2>
+        <p className="mb-3.5 mt-0 font-sans text-sm">
           {total} participation{total > 1 ? "s" : ""}
           {total > entries.length && `, les ${entries.length} plus récentes`}
         </p>
         {entries.length === 0 ? (
-          <p className="challenge-empty">
+          <p className="my-4 text-center text-[26px]">
             Personne n'a encore participé. À toi de commencer !
           </p>
         ) : (
-          <ul className="challenge-grid">
+          <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-6 p-0">
             {entries.map((entry) => (
               <EntryCard key={entry.id} entry={entry} />
             ))}
@@ -180,18 +179,18 @@ export default function ChallengePage() {
       </section>
 
       {progress && (
-        <section className="challenge-section">
-          <h2>Ma progression</h2>
+        <section className="mt-12">
+          <h2 className="mb-2 mt-0 text-4xl text-gray-600">Ma progression</h2>
           <ProgressPanel progress={progress} />
-          <p className="challenge-link">
-            <Link to="/leaderboard">Voir le classement</Link>
+          <p className="mt-5 mb-0 text-center text-2xl">
+            <Link className="text-blue-600" to="/leaderboard">Voir le classement</Link>
           </p>
         </section>
       )}
 
-      <section className="challenge-section challenge-rules">
-        <h2>Les règles</h2>
-        <ul>
+      <section className="mt-12">
+        <h2 className="mb-2 mt-0 text-4xl text-gray-600">Les règles</h2>
+        <ul className="m-0 pl-6 text-2xl">
           <li>Un nouveau thème chaque jour à minuit, heure de Paris.</li>
           <li>
             Une participation par jour, avec un dessin publié le jour même.
@@ -213,9 +212,9 @@ export default function ChallengePage() {
 // drawing, enters it, then comes back here with the reward
 function JoinCard({ day, points, streak }) {
   return (
-    <section className="challenge-card">
-      <h2>Participer</h2>
-      <p className="challenge-hint">
+    <section className="mx-auto mb-12 flex max-w-[520px] flex-col gap-2.5 rounded-2xl border border-gray-200 bg-white px-7 py-6 shadow-[5px_6px_0_#bfdbfe] max-sm:p-5">
+      <h2 className="m-0 text-[32px] text-gray-600">Participer</h2>
+      <p className="m-0 font-sans text-sm">
         Ta participation rapportera {points} points
         {streak > 0
           ? ` : série de ${formatDays(streak)} en cours, à prolonger aujourd'hui.`
@@ -233,14 +232,14 @@ function JoinCard({ day, points, streak }) {
 
 function MyEntry({ entry, streak }) {
   return (
-    <section className="challenge-card challenge-done">
-      <img src={entry.drawing.imageUrl} alt={entry.drawing.title} />
+    <section className="mx-auto mb-12 flex max-w-[640px] flex-row items-center gap-5 rounded-2xl border border-gray-200 bg-white px-7 py-6 text-[22px] shadow-[5px_6px_0_#bfdbfe] max-[600px]:flex-col max-[600px]:items-start">
+      <img className="w-40 shrink-0 aspect-[4/3] rounded-[10px] bg-gray-100 object-contain max-[600px]:w-full" src={entry.drawing.imageUrl} alt={entry.drawing.title} />
       <div>
-        <h2>Tu participes !</h2>
-        <p>
+        <h2 className="m-0 text-[32px] text-gray-600">Tu participes !</h2>
+        <p className="my-1 wrap-anywhere">
           « {entry.drawing.title} » t'a rapporté {entry.points} points.
         </p>
-        <p>Série : {formatDays(streak)}. Reviens demain pour la prolonger.</p>
+        <p className="my-1">Série : {formatDays(streak)}. Reviens demain pour la prolonger.</p>
       </div>
     </section>
   );
@@ -249,10 +248,10 @@ function MyEntry({ entry, streak }) {
 function EntryCard({ entry }) {
   const { drawing } = entry;
   return (
-    <li className="entry-card">
-      <img src={drawing.imageUrl} alt={drawing.title} loading="lazy" />
-      <h3>{drawing.title}</h3>
-      <p className="entry-meta">
+    <li className="flex min-w-0 flex-col gap-1.5 rounded-2xl border border-gray-200 bg-white p-3.5 shadow-[5px_6px_0_#e5e7eb]">
+      <img className="aspect-[4/3] w-full rounded-[10px] bg-gray-100 object-contain" src={drawing.imageUrl} alt={drawing.title} loading="lazy" />
+      <h3 className="mt-1 mb-0 wrap-anywhere text-[26px] text-gray-600">{drawing.title}</h3>
+      <p className="m-0 font-sans text-[13px]">
         {drawing.author.displayUsername ?? drawing.author.username} ·{" "}
         {entry.points} points
       </p>

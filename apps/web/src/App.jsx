@@ -33,10 +33,10 @@ function ScrollToTop() {
 
 export default function App() {
   return (
-    <div className="App">
+    <div className="flex min-h-screen flex-col">
       <ScrollToTop />
       <Nav />
-      <main>
+      <main className="flex-1">
         <Routes>
           <Route index element={<Home />} />
           <Route path="gallery" element={<GalleryPage />} />

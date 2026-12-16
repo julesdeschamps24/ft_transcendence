@@ -14,7 +14,6 @@ import {
 } from "../lib/gallerySearch.js";
 import { errorMessage, formatDate, NETWORK_ERROR } from "../lib/messages.js";
 import thumbIcon from "../imgs/pouce.png";
-import "./GalleryPage.css";
 
 // Same rules as the API (apps/api/src/storage.js)
 const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"];
@@ -153,16 +152,16 @@ export default function GalleryPage() {
   }
 
   if (me === undefined) {
-    return <main className="gallery" aria-busy="true" />;
+    return <main className="mx-auto box-border max-w-[1080px] px-4 pt-10 pb-[72px] font-hand text-gray-500 sm:px-10 sm:pt-14 sm:pb-24" aria-busy="true" />;
   }
 
   if (me === null) {
     return (
-      <main className="gallery">
-        <p className="gallery-kicker">Galerie</p>
-        <h1>Les dessins de tout le monde</h1>
-        <p className="gallery-empty">
-          <Link to="/signin">Connecte-toi</Link> pour voir et publier des
+      <main className="mx-auto box-border max-w-[1080px] px-4 pt-10 pb-[72px] font-hand text-gray-500 sm:px-10 sm:pt-14 sm:pb-24">
+        <p className="m-0 text-center text-[28px] text-gray-400">Galerie</p>
+        <h1 className="m-0 mb-8 text-center text-[clamp(36px,6vw,56px)] text-gray-600">Les dessins de tout le monde</h1>
+        <p className="my-4 text-center text-[26px]">
+          <Link className="text-blue-600" to="/signin">Connecte-toi</Link> pour voir et publier des
           dessins.
         </p>
       </main>
@@ -172,9 +171,9 @@ export default function GalleryPage() {
   const filtered = isFiltered(filters);
 
   return (
-    <main className="gallery">
-      <p className="gallery-kicker">Galerie</p>
-      <h1>Les dessins de tout le monde</h1>
+    <main className="mx-auto box-border max-w-[1080px] px-4 pt-10 pb-[72px] font-hand text-gray-500 sm:px-10 sm:pt-14 sm:pb-24">
+      <p className="m-0 text-center text-[28px] text-gray-400">Galerie</p>
+      <h1 className="m-0 mb-8 text-center text-[clamp(36px,6vw,56px)] text-gray-600">Les dessins de tout le monde</h1>
 
       <PublishForm
         onPublished={(drawing, newBadges) => {
@@ -191,26 +190,26 @@ export default function GalleryPage() {
       />
 
       {listError && (
-        <p className="gallery-error" role="alert">
+        <p className="m-0 font-sans text-sm text-red-600" role="alert">
           {listError}
         </p>
       )}
 
       {/* No count next to an error: "0 dessin" would be wrong */}
-      <p className="gallery-count" aria-live="polite" hidden={!!listError}>
+      <p className="mb-3.5 font-sans text-sm" aria-live="polite" hidden={!!listError}>
         {searching
           ? "Recherche..."
           : `${total} dessin${total > 1 ? "s" : ""}${filtered ? ` trouvé${total > 1 ? "s" : ""}` : ""}`}
       </p>
 
       {!searching && drawings.length === 0 && !listError ? (
-        <p className="gallery-empty">
+        <p className="my-4 text-center text-[26px]">
           {filtered
             ? "Aucun dessin ne correspond à cette recherche."
             : "Aucun dessin publié pour l'instant. Sois le premier !"}
         </p>
       ) : (
-        <ul className="gallery-grid" aria-busy={searching}>
+        <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-6 p-0" aria-busy={searching}>
           {drawings.map((drawing) => (
             <DrawingCard
               key={drawing.id}
@@ -225,7 +224,7 @@ export default function GalleryPage() {
 
       {nextCursor && !searching && (
         <button
-          className="gallery-more"
+          className="mx-auto mt-8 block cursor-pointer rounded-[10px] border-0 bg-blue-600 px-5 py-2.5 text-2xl font-bold text-white shadow-[3px_4px_0_#bfdbfe] hover:bg-blue-700 disabled:cursor-progress disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800"
           type="button"
           onClick={loadMore}
           disabled={loadingMore}
@@ -282,10 +281,11 @@ function PublishForm({ onPublished }) {
   const sending = progress !== null;
 
   return (
-    <form className="gallery-publish" onSubmit={handleSubmit} noValidate>
-      <h2>Publier un dessin</h2>
-      <label htmlFor="drawing-title">Titre</label>
+    <form className="mx-auto mb-10 flex max-w-[520px] box-border flex-col gap-2.5 rounded-2xl border border-gray-200 bg-white px-7 py-6 shadow-[5px_6px_0_#e5e7eb] max-sm:p-5" onSubmit={handleSubmit} noValidate>
+      <h2 className="m-0 mb-1 text-[32px] text-gray-600">Publier un dessin</h2>
+      <label className="text-[23px] font-semibold" htmlFor="drawing-title">Titre</label>
       <input
+        className="rounded-lg border border-gray-300 px-3 py-[9px] font-sans text-xl text-gray-600 focus:border-blue-600 focus:outline-2 focus:outline-blue-200"
         id="drawing-title"
         type="text"
         value={title}
@@ -304,11 +304,11 @@ function PublishForm({ onPublished }) {
       />
       {sending && <UploadProgress value={progress} />}
       {error && (
-        <p className="gallery-error" role="alert">
+        <p className="m-0 font-sans text-sm text-red-600" role="alert">
           {error}
         </p>
       )}
-      <button type="submit" disabled={sending}>
+      <button className="cursor-pointer rounded-[10px] border-0 bg-blue-600 px-5 py-2.5 text-2xl font-bold text-white shadow-[3px_4px_0_#bfdbfe] hover:bg-blue-700 disabled:cursor-progress disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800" type="submit" disabled={sending}>
         {sending ? "Envoi..." : "Publier"}
       </button>
     </form>
@@ -369,13 +369,13 @@ function DrawingCard({ drawing, mine, onDeleted, onAuthor }) {
   }
 
   return (
-    <li className="gallery-card">
-      <img src={drawing.imageUrl} alt={drawing.title} loading="lazy" />
-      <h3>{drawing.title}</h3>
-      <p className="gallery-card-meta">
+    <li className="flex min-w-0 flex-col gap-1.5 rounded-2xl border border-gray-200 bg-white p-3.5 shadow-[5px_6px_0_#e5e7eb]">
+      <img className="aspect-[4/3] w-full rounded-[10px] bg-gray-100 object-contain" src={drawing.imageUrl} alt={drawing.title} loading="lazy" />
+      <h3 className="mt-1 mb-0 wrap-anywhere text-[26px] text-gray-600">{drawing.title}</h3>
+      <p className="m-0 font-sans text-[13px]">
         {/* Shows every drawing of this author */}
         <button
-          className="gallery-card-author"
+          className="cursor-pointer border-0 bg-transparent p-0 font-[inherit] text-blue-600 underline"
           type="button"
           onClick={() => onAuthor(drawing.author.username)}
           title="Voir ses dessins"
@@ -385,7 +385,7 @@ function DrawingCard({ drawing, mine, onDeleted, onAuthor }) {
         · {formatDate(drawing.createdAt)}
       </p>
       <button
-        className={`gallery-card-vote${votes.hasVoted ? " is-voted" : ""} disabled:cursor-default disabled:opacity-60`}
+        className={`inline-flex cursor-pointer items-center gap-1.5 self-start rounded-full border px-2.5 py-1 text-xl shadow-none disabled:cursor-default disabled:opacity-60 ${votes.hasVoted ? "border-violet-300 bg-violet-50 text-violet-700" : "border-blue-100 bg-blue-50 text-blue-600"}`}
         type="button"
         onClick={toggleVote}
         disabled={voting || mine}
@@ -397,12 +397,12 @@ function DrawingCard({ drawing, mine, onDeleted, onAuthor }) {
             : `${votes.hasVoted ? "Retirer mon vote" : "Voter"}, ${voteCount}`
         }
       >
-        <img src={thumbIcon} alt="" />
+        <img className="h-6 w-6 bg-transparent" src={thumbIcon} alt="" />
         <span>{votes.voteCount}</span>
       </button>
       {mine && (
         <button
-          className={`gallery-card-delete${confirming ? " is-confirming" : ""}`}
+          className={`cursor-pointer self-start rounded-lg border px-3 py-1 text-xl shadow-none ${confirming ? "border-red-600 bg-red-600 text-white" : "border-gray-300 bg-white text-gray-500"}`}
           type="button"
           onClick={handleDelete}
           onBlur={() => setConfirming(false)}
@@ -411,7 +411,7 @@ function DrawingCard({ drawing, mine, onDeleted, onAuthor }) {
         </button>
       )}
       {error && (
-        <p className="gallery-error" role="alert">
+        <p className="m-0 font-sans text-sm text-red-600" role="alert">
           {error}
         </p>
       )}

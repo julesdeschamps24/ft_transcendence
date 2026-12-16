@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { formatSize } from "../../lib/messages.js";
-import "./FilePicker.css";
 
 const TYPE_NAMES = {
   "image/png": "PNG",
@@ -53,31 +52,31 @@ export default function FilePicker({
   const previewUrl = file && preview.file === file ? preview.url : null;
 
   return (
-    <div className="file-picker">
-      <span className="file-picker-label">{label}</span>
-      <label className="file-picker-button" htmlFor={id}>
+    <div className="flex flex-col gap-1.5">
+      <span className="text-[23px] font-semibold">{label}</span>
+      <label className="w-fit cursor-pointer self-start rounded-[10px] border border-gray-300 bg-white px-4 py-1.5 text-[22px] text-gray-600 shadow-[3px_4px_0_#e5e7eb] hover:outline-2 hover:outline-blue-200 has-[+input:focus-visible]:outline-2 has-[+input:focus-visible]:outline-blue-200" htmlFor={id}>
         Choisir un fichier
       </label>
       {/* A new input once the file is cleared, so it forgets the old choice */}
       <input
         key={file ? "chosen" : "empty"}
         id={id}
-        className="file-picker-input"
+        className="absolute h-px w-px opacity-0"
         type="file"
         accept={types.join(",")}
         onChange={handleChange}
         aria-describedby={`${id}-hint`}
       />
-      <p id={`${id}-hint`} className="file-picker-hint">
+      <p id={`${id}-hint`} className="m-0 font-sans text-[13px] text-gray-400">
         {types.map((t) => TYPE_NAMES[t]).join(", ")}, {formatSize(maxBytes)} au
         plus
       </p>
       {file && (
-        <div className="file-picker-chosen">
+        <div className="flex items-center gap-3 break-words font-sans text-sm text-gray-600">
           {previewUrl ? (
-            <img src={previewUrl} alt="Aperçu du fichier choisi" />
+            <img className="h-[72px] w-24 rounded-lg border border-gray-200 bg-white object-contain" src={previewUrl} alt="Aperçu du fichier choisi" />
           ) : (
-            <span className="file-picker-type">{TYPE_NAMES[file.type]}</span>
+            <span className="flex h-[72px] w-24 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-gray-100 font-bold">{TYPE_NAMES[file.type]}</span>
           )}
           <span>
             {file.name} · {formatSize(file.size)}
@@ -85,7 +84,7 @@ export default function FilePicker({
         </div>
       )}
       {error && (
-        <p className="file-picker-error" role="alert">
+        <p className="m-0 font-sans text-[13px] text-red-600" role="alert">
           {error}
         </p>
       )}
