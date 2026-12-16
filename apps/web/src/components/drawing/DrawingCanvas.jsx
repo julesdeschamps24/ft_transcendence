@@ -1,88 +1,7 @@
+import { MAX_STROKE_POINTS, MAX_PREVIEW_POINTS, PREVIEW_EVERY_MS, newId, makeCanvas, paintStroke, paintStrokes } from "./strokes.js";
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
-import { Colorful, hsvaToHex } from "@uiw/react-color";
-import resetIcon from "../../imgs/reset.png";
-import penIcon from "../../imgs/stylo.png";
-import arrowIcon from "../../imgs/fleche.png";
-import eraserIcon from "../../imgs/effaceur.png";
-import opacityIcon from "../../imgs/opacite.png";
-import sizeDraw from "../../imgs/size.png";
-
-// Shared board: the server refuses longer strokes and bigger preview packets
-const MAX_STROKE_POINTS = 5000;
-const MAX_PREVIEW_POINTS = 200;
-const PREVIEW_EVERY_MS = 50;
-
-// crypto.randomUUID only exists on https pages and localhost: an http page
-// opened from another machine builds the v4 UUID itself
-function newId() {
-    if (crypto.randomUUID) return crypto.randomUUID();
-    const b = crypto.getRandomValues(new Uint8Array(16));
-    b[6] = (b[6] & 0x0f) | 0x40;
-    b[8] = (b[8] & 0x3f) | 0x80;
-    const h = Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
-    return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
-}
-
-function makeCanvas(width, height) {
-    const canvas = document.createElement("canvas");
-    canvas.width = width;
-    canvas.height = height;
-    return canvas;
-}
-
-// Draws a stroke the way line() draws it live: round segments as thick as
-// size times the mean pressure of their two ends, a dot for the first point
-function traceStroke(ctx, { tool, color, size, points }) {
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-    ctx.strokeStyle = color ?? "#000";
-    ctx.globalCompositeOperation = tool === "eraser" ? "destination-out" : "source-over";
-    let prev = points[0];
-    for (const p of points) {
-        ctx.lineWidth = size * Math.max(0.05, (prev[2] + p[2]) / 2);
-        ctx.beginPath();
-        ctx.moveTo(prev[0], prev[1]);
-        ctx.lineTo(p[0], p[1]);
-        ctx.stroke();
-        prev = p;
-    }
-}
-
-// A see-through pen stroke is traced on the scratch sheet, then laid down
-// once with its opacity, like the live canvas: otherwise overlapping
-// segments come out darker. Only its bounding box is touched, so replaying
-// thousands of strokes stays fast.
-function paintStroke(ctx, stroke, scratch) {
-    const opacity = stroke.opacity ?? 1;
-    if (stroke.tool === "eraser" || opacity >= 1) {
-        traceStroke(ctx, stroke);
-    } else {
-        const pad = stroke.size / 2 + 2;
-        const xs = stroke.points.map((p) => p[0]);
-        const ys = stroke.points.map((p) => p[1]);
-        const x = Math.max(0, Math.floor(Math.min(...xs) - pad));
-        const y = Math.max(0, Math.floor(Math.min(...ys) - pad));
-        const w = Math.min(scratch.width, Math.ceil(Math.max(...xs) + pad)) - x;
-        const h = Math.min(scratch.height, Math.ceil(Math.max(...ys) + pad)) - y;
-        if (w > 0 && h > 0) {
-            const s = scratch.getContext("2d");
-            s.clearRect(x, y, w, h);
-            traceStroke(s, stroke);
-            ctx.globalCompositeOperation = "source-over";
-            ctx.globalAlpha = opacity;
-            ctx.drawImage(scratch, x, y, w, h, x, y, w, h);
-        }
-    }
-    ctx.globalAlpha = 1;
-    ctx.globalCompositeOperation = "source-over";
-}
-
-// Replays strokes in list order: an eraser only removes what came before it
-function paintStrokes(canvas, strokes, scratch) {
-    const ctx = canvas.getContext("2d");
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    for (const stroke of strokes) paintStroke(ctx, stroke, scratch);
-}
+import { hsvaToHex } from "@uiw/react-color";
+import DrawingToolbar from "./DrawingToolbar.jsx";
 
 // Shared board mode starts when onStrokeEnd is given: the server then owns
 // the strokes. Finished strokes go to onStrokeEnd and stay on top as pending
@@ -90,13 +9,8 @@ function paintStrokes(canvas, strokes, scratch) {
 // replace the local history. Without these props nothing changes.
 // Alone, onChange is called after each stroke, undo or reset: the parent can
 // then keep the drawing with toDataURL and put it back with loadDataURL.
-const DrawingCanvas = forwardRef(function DrawingCanvas({
-    players, myId,
-    // sheet size in canvas pixels; a shared board passes the server's units
-    width = 540, height = 540,
-    onStrokeEnd, onStrokePreview, onStrokeCancel, onUndo, onClear,
-    onChange,
-}, ref) {
+const DrawingCanvas = forwardRef(function DrawingCanvas({ players, myId, width = 1080, height = 1080,
+        onStrokeEnd, onStrokePreview, onStrokeCancel, onUndo, onClear, onChange, }, ref) {
     // dimensions, player layers
     const W = width, H = height;
     const shared = Boolean(onStrokeEnd);
@@ -256,17 +170,7 @@ const DrawingCanvas = forwardRef(function DrawingCanvas({
     // colors
     const [hsva, setHsva] = useState({ h: 0, s: 0, v: 0, a: 1 });
     const color = hsvaToHex(hsva);
-    const colorSwatches = [
-        { hex: "#111827", hsva: { h: 220, s: 29, v: 15, a: 1 } },
-        { hex: "#ef4444", hsva: { h: 0, s: 71, v: 94, a: 1 } },
-        { hex: "#f59e0b", hsva: { h: 38, s: 93, v: 96, a: 1 } },
-        { hex: "#22c55e", hsva: { h: 142, s: 83, v: 77, a: 1 } },
-        { hex: "#3b82f6", hsva: { h: 217, s: 76, v: 96, a: 1 } },
-        { hex: "#a855f7", hsva: { h: 271, s: 67, v: 97, a: 1 } },
-    ];
-
-    const selectColor = (nextColor) => setHsva(nextColor.hsva);
-
+    
     const clampView = ({ x, y, z }) => {
         const viewport = viewportRef.current;
         if (!viewport) return { x, y, z };
@@ -610,7 +514,8 @@ const DrawingCanvas = forwardRef(function DrawingCanvas({
 							}}
 							width={W}
 							height={H}
-							style={{ position: "absolute", inset: 0, width: "100%", height: "100%", zIndex: i * 2, pointerEvents: "none" }}
+							style={{ position: "absolute", inset: 0, width: "100%", height: "100%", zIndex: i * 2, pointerEvents: "none",
+                                imageRendering: view.z > 1 ? "pixelated" : "auto" }}
 						/>
 					))}
 					<canvas
@@ -618,80 +523,14 @@ const DrawingCanvas = forwardRef(function DrawingCanvas({
 						width={W}
 						height={H}
 						style={{ position: "absolute", inset: 0, width: "100%", height: "100%", zIndex: myIndex * 2 + 1,
-								pointerEvents: "none", opacity }}
+								pointerEvents: "none", opacity, imageRendering: view.z > 1 ? "pixelated" : "auto"}}
 					/>
 				</div>
 			</div>
-			<aside className="drawing-sidebar" aria-label="Drawing settings">
-				<div className="drawing-color-preview" style={{ backgroundColor: color }}>
-					<span>Couleur</span>
-					<code>{color.toUpperCase()}</code>
-				</div>
-				<div className="drawing-sidebar-section">
-					<h2>Palette</h2>
-					<div className="drawing-color-picker">
-						<Colorful
-							color={hsva}
-							disableAlpha
-							onChange={(c) => setHsva((p) => ({ ...p, ...c.hsva }))}
-						/>
-					</div>
-				</div>
-				<div className="drawing-swatches" aria-label="Quick colors">
-					{colorSwatches.map((swatch) => (
-						<button
-							key={swatch.hex}
-							className={`drawing-swatch ${color === swatch.hex ? "is-selected" : ""}`}
-							style={{ backgroundColor: swatch.hex }}
-							onClick={() => selectColor(swatch)}
-							aria-label={`Use color ${swatch.hex}`}
-						/>
-					))}
-				</div>
-				<div className="drawing-sidebar-section">
-					<h2>Outils</h2>
-					<div className="drawing-toolbar" role="toolbar" aria-label="Drawing tools">
-						<button
-							className={`drawing-tool ${tool === "pen" ? "is-active" : ""}`}
-							onClick={() => setTool("pen")}
-							title="Pen"
-							aria-label="Pen"
-						>
-							<img src={penIcon} alt="" />
-						</button>
-						<button
-							className={`drawing-tool ${tool === "eraser" ? "is-active" : ""}`}
-							onClick={() => setTool("eraser")}
-							title="Eraser"
-							aria-label="Eraser"
-						>
-							<img src={eraserIcon} alt="" />
-						</button>
-						<button className="drawing-tool" onClick={onUndo ?? undo} title="Undo" aria-label="Undo">
-							<img src={arrowIcon} alt="" />
-						</button>
-						<button className="drawing-tool" onClick={onClear ?? resetCanvas} title="Reset canvas" aria-label="Reset canvas">
-							<img src={resetIcon} alt="" />
-						</button>
-					</div>
-				</div>
-				<label className="drawing-sidebar-control">
-					<span>Épaisseur</span>
-					<strong>{size}</strong>
-					<img src={sizeDraw} alt="" aria-hidden="true" />
-					<input className="drawing-range" aria-label="Size" type="range" min="1" max="100" value={size}
-						style={{ "--range-progress": `${size}%` }}
-						onChange={(e) => setSize(+e.target.value)} />
-				</label>
-				<label className="drawing-sidebar-control">
-					<span>Opacité</span>
-					<strong>{Math.round(opacity * 100)}%</strong>
-					<img src={opacityIcon} alt="" aria-hidden="true" />
-					<input className="drawing-range" aria-label="Opacity" type="range" min="0.05" max="1" step="0.05" value={opacity}
-						style={{ "--range-progress": `${opacity * 100}%` }}
-						onChange={(e) => setOpacity(+e.target.value)} />
-				</label>
-			</aside>
+			<DrawingToolbar hsva={hsva} setHsva={setHsva} color={color}
+            tool={tool} setTool={setTool} size={size} setSize={setSize}
+            opacity={opacity} setOpacity={setOpacity}
+            onUndo={onUndo ?? undo} onReset={onClear ?? resetCanvas} />
 		</div>
 	</div>
 	);
