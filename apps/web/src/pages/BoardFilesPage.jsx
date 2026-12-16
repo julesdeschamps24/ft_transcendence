@@ -3,7 +3,6 @@ import { Link, useParams } from "react-router";
 import BoardFiles from "../components/BoardFiles.jsx";
 import { request } from "../lib/api.js";
 import { errorMessage, NETWORK_ERROR } from "../lib/messages.js";
-import "./BoardFilesPage.css";
 
 // The files of one board, on their own page until the board's page exists:
 // there, BoardFiles will sit next to the canvas
@@ -45,26 +44,26 @@ export default function BoardFilesPage() {
   }, [id]);
 
   if (state.status === "loading") {
-    return <main className="board-files-page" aria-busy="true" />;
+    return <main className="mx-auto box-border max-w-[760px] px-4 pt-10 pb-[72px] font-hand text-gray-500 sm:px-10 sm:pt-14 sm:pb-24" aria-busy="true" />;
   }
 
   return (
-    <main className="board-files-page">
+    <main className="mx-auto box-border max-w-[760px] px-4 pt-10 pb-[72px] font-hand text-gray-500 sm:px-10 sm:pt-14 sm:pb-24">
       {state.status === "signedOut" && (
-        <p className="board-files-page-message">
-          <Link to="/signin">Connecte-toi</Link> pour voir les fichiers de ce
+        <p className="my-4 text-center text-[26px]">
+          <Link className="text-blue-600" to="/signin">Connecte-toi</Link> pour voir les fichiers de ce
           salon.
         </p>
       )}
       {state.status === "error" && (
-        <p className="board-files-page-message" role="alert">
+        <p className="my-4 text-center text-[26px]" role="alert">
           {state.message}
         </p>
       )}
       {state.status === "ready" && (
         <>
-          <p className="board-files-page-kicker">Salon</p>
-          <h1>{state.board.title}</h1>
+          <p className="m-0 text-center text-[28px] text-gray-400">Salon</p>
+          <h1 className="m-0 mb-8 wrap-anywhere text-center text-[clamp(36px,6vw,56px)] text-gray-600">{state.board.title}</h1>
           <BoardFiles
             boardId={state.board.id}
             ownerId={state.board.ownerId}

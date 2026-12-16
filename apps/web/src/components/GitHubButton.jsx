@@ -13,7 +13,7 @@ function GitHubLogo() {
 // "Continue with GitHub", under the sign-in and sign-up forms. The API
 // answers with GitHub's authorization page; GitHub then sends the browser
 // back to the home page, signed in, or to /signin?error=... on failure.
-// The ! after a class wins over the .auth-card button rules of SignUp.css.
+// OAuth redirect: the button keeps its own neutral styling inside auth forms.
 export default function GitHubButton() {
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
@@ -48,13 +48,13 @@ export default function GitHubButton() {
         type="button"
         onClick={signInWithGitHub}
         disabled={pending}
-        className="flex items-center justify-center gap-3 bg-gray-900! shadow-[3px_4px_0_#d1d5db]! hover:bg-gray-700! disabled:cursor-wait disabled:opacity-60"
+        className="mt-2 flex cursor-pointer items-center justify-center gap-3 rounded-[10px] border-0 bg-gray-900 px-5 py-2.5 font-hand text-[25px] font-bold text-white shadow-[3px_4px_0_#d1d5db] transition duration-300 hover:-translate-y-0.5 hover:bg-gray-700 disabled:cursor-wait disabled:opacity-60"
       >
         <GitHubLogo />
         {pending ? "Redirection..." : "Continuer avec GitHub"}
       </button>
       {error && (
-        <p className="auth-error" role="alert">
+        <p className="mt-3 mb-1 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-left font-sans text-sm leading-[1.35] text-red-700" role="alert">
           {error}
         </p>
       )}

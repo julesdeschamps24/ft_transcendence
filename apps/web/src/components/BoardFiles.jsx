@@ -8,7 +8,6 @@ import {
 } from "../lib/messages.js";
 import FilePicker from "./upload/FilePicker.jsx";
 import UploadProgress from "./upload/UploadProgress.jsx";
-import "./BoardFiles.css";
 
 // Same rules as the API (apps/api/src/storage.js)
 const FILE_TYPES = ["image/png", "image/jpeg", "image/webp", "application/pdf"];
@@ -43,23 +42,23 @@ export default function BoardFiles({ boardId, ownerId, me }) {
   }, [boardId]);
 
   return (
-    <section className="board-files" aria-labelledby="board-files-title">
-      <h2 id="board-files-title">Fichiers du salon</h2>
+    <section className="flex flex-col gap-4 rounded-2xl border border-gray-200 bg-white px-7 py-6 font-hand text-gray-500 shadow-[5px_6px_0_#e5e7eb] max-sm:px-4 max-sm:py-5" aria-labelledby="board-files-title">
+      <h2 id="board-files-title" className="m-0 text-[32px] text-gray-600">Fichiers du salon</h2>
       <AttachForm
         boardId={boardId}
         onAttached={(file) => setFiles((current) => [file, ...current])}
       />
       {loadError && (
-        <p className="board-files-error" role="alert">
+        <p className="m-0 font-sans text-[13px] text-red-600" role="alert">
           {loadError}
         </p>
       )}
       {files.length === 0 && !loadError ? (
-        <p className="board-files-empty">
+        <p className="m-0 text-[22px]">
           Aucun fichier pour l'instant : images de référence, brief en PDF...
         </p>
       ) : (
-        <ul className="board-files-list">
+        <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
           {files.map((file) => (
             <FileRow
               key={file.id}
@@ -114,7 +113,7 @@ function AttachForm({ boardId, onAttached }) {
   const sending = progress !== null;
 
   return (
-    <form className="board-files-form" onSubmit={handleSubmit} noValidate>
+    <form className="flex flex-col gap-2.5" onSubmit={handleSubmit} noValidate>
       <FilePicker
         id={`board-file-${boardId}`}
         label="Joindre un fichier"
@@ -125,11 +124,11 @@ function AttachForm({ boardId, onAttached }) {
       />
       {sending && <UploadProgress value={progress} />}
       {error && (
-        <p className="board-files-error" role="alert">
+        <p className="m-0 font-sans text-[13px] text-red-600" role="alert">
           {error}
         </p>
       )}
-      <button type="submit" disabled={sending}>
+      <button className="cursor-pointer self-start rounded-[10px] border-0 bg-blue-600 px-[18px] py-2 font-hand text-[22px] font-bold text-white shadow-[3px_4px_0_#bfdbfe] disabled:cursor-progress disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800" type="submit" disabled={sending}>
         {sending ? "Envoi..." : "Joindre"}
       </button>
     </form>
@@ -165,38 +164,38 @@ function FileRow({ file, canDelete, onDeleted }) {
   }
 
   return (
-    <li className="board-file">
+    <li className="flex items-center gap-3.5 rounded-xl border border-gray-200 p-2.5 max-[600px]:flex-wrap">
       <a
-        className="board-file-preview"
+        className="flex h-[60px] w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-gray-100 text-[22px] font-bold text-gray-600 no-underline"
         href={file.contentUrl}
         target="_blank"
         rel="noopener noreferrer"
         aria-label={`Ouvrir ${file.name}`}
       >
         {isImage ? (
-          <img src={file.contentUrl} alt="" loading="lazy" />
+          <img className="h-full w-full object-contain" src={file.contentUrl} alt="" loading="lazy" />
         ) : (
           <span>PDF</span>
         )}
       </a>
-      <div className="board-file-info">
-        <a href={file.contentUrl} target="_blank" rel="noopener noreferrer">
+      <div className="min-w-0 flex-1">
+        <a className="wrap-anywhere text-[22px] text-blue-600" href={file.contentUrl} target="_blank" rel="noopener noreferrer">
           {file.name}
         </a>
-        <p>
+        <p className="mt-0.5 mb-0 font-sans text-[13px]">
           {formatSize(file.size)} ·{" "}
           {file.uploader.displayUsername ?? file.uploader.username} ·{" "}
           {formatDate(file.createdAt)}
         </p>
         {error && (
-          <p className="board-files-error" role="alert">
+          <p className="m-0 font-sans text-[13px] text-red-600" role="alert">
             {error}
           </p>
         )}
       </div>
       {canDelete && (
         <button
-          className={`board-file-delete${confirming ? " is-confirming" : ""}`}
+          className={`cursor-pointer self-center rounded-lg border px-3 py-1 text-xl shadow-none ${confirming ? "border-red-600 bg-red-600 text-white" : "border-gray-300 bg-white text-gray-500"}`}
           type="button"
           onClick={handleDelete}
           onBlur={() => setConfirming(false)}

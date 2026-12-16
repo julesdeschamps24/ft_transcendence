@@ -4,27 +4,12 @@
 /* The site's handwritten font, as a Tailwind class: font-hand */
 @theme {
   --font-hand: "Caveat", cursive;
-}
+  --animate-reward-in: reward-in 0.35s ease-out;
 
-html,
-body,
-#root {
-  min-height: 100%;
-}
-
-/* White page background in every browser: without it, a browser in dark
-   mode paints its own dark canvas behind pages that set no background */
-body {
-  margin: 0;
-  background-color: #fff;
-}
-
-.App {
-  display: flex;
-  min-height: 100vh;
-  flex-direction: column;
-}
-
-.App > main {
-  flex: 1;
+  @keyframes reward-in {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+  }
 }

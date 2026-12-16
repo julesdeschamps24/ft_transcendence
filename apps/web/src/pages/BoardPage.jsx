@@ -5,7 +5,6 @@ import { request } from "../lib/api.js";
 import { NETWORK_ERROR } from "../lib/messages.js";
 import { socket } from "../lib/socket.js";
 // The canvas's own classes live there
-import "./DrawingPage.css";
 
 // The server's sheet, in its units (apps/api/src/strokes.js): the canvas
 // then works in the same coordinates as everyone else
@@ -294,8 +293,7 @@ function Board({ boardId }) {
         {me && (
           // Mounted as soon as we are signed in, so the strokes of the join
           // have somewhere to go; hidden until then. On a phone the canvas
-          // takes the whole width, not just the sidebar's (fit-content in
-          // DrawingPage.css, which an important utility overrides).
+          // takes the whole width, not just the sidebar's.
           <div className={shown ? "flex justify-center max-sm:[&_.drawing-workspace]:w-full!" : "hidden"}>
             <DrawingCanvas
               ref={canvasRef}

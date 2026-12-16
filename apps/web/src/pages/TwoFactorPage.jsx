@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { apiRequest } from "../lib/api.js";
-import "./SignIn.css";
 
 const ERROR_MESSAGES = {
   INVALID_CODE: "Code incorrect. Tape le code affiché maintenant dans ton application.",
@@ -61,15 +60,16 @@ export default function TwoFactorPage() {
   }
 
   return (
-    <section className="auth-page">
-      <form className="auth-card" onSubmit={handleSubmit}>
-        <p className="auth-kicker">Double authentification</p>
-        <h1>Vérification</h1>
+    <section className="box-border flex min-h-full items-center justify-center px-5 py-[72px] font-hand text-gray-500 max-[520px]:py-10">
+      <form className="box-border flex w-full max-w-[440px] flex-col rounded-2xl border border-gray-200 bg-white px-10 py-9 shadow-[5px_6px_0_#e5e7eb] max-[520px]:px-6 max-[520px]:py-7" onSubmit={handleSubmit}>
+        <p className="m-0 text-center text-2xl text-gray-400">Double authentification</p>
+        <h1 className="m-0 mb-7 text-center text-5xl text-gray-600">Vérification</h1>
 
         {useBackupCode ? (
           <>
-            <label htmlFor="two-factor-code">Code de secours</label>
+            <label className="mb-[5px] text-[23px] font-semibold" htmlFor="two-factor-code">Code de secours</label>
             <input
+              className="mb-[17px] box-border w-full rounded-lg border border-gray-300 px-3 py-[9px] font-sans text-xl text-gray-600 focus:border-blue-600 focus:outline-2 focus:outline-blue-200"
               key="backup"
               id="two-factor-code"
               name="code"
@@ -83,8 +83,9 @@ export default function TwoFactorPage() {
           </>
         ) : (
           <>
-            <label htmlFor="two-factor-code">Code à 6 chiffres</label>
+            <label className="mb-[5px] text-[23px] font-semibold" htmlFor="two-factor-code">Code à 6 chiffres</label>
             <input
+              className="mb-[17px] box-border w-full rounded-lg border border-gray-300 px-3 py-[9px] font-sans text-xl text-gray-600 focus:border-blue-600 focus:outline-2 focus:outline-blue-200"
               key="totp"
               id="two-factor-code"
               name="code"
@@ -105,18 +106,18 @@ export default function TwoFactorPage() {
           Faire confiance à cet appareil pendant 30 jours
         </label>
 
-        <button type="submit" disabled={pending} className="disabled:cursor-wait disabled:opacity-60">
+        <button type="submit" disabled={pending} className="mt-2 cursor-pointer rounded-[10px] border-0 bg-blue-600 px-5 py-2.5 text-[25px] font-bold text-white shadow-[3px_4px_0_#bfdbfe] transition duration-300 hover:-translate-y-0.5 hover:bg-blue-700 disabled:cursor-wait disabled:opacity-60">
           {pending ? "Vérification..." : "Valider"}
         </button>
         {error && (
-          <p className="auth-error" role="alert">
+          <p className="mt-3 mb-1 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-left font-sans text-sm leading-[1.35] text-red-700" role="alert">
             {error}
           </p>
         )}
 
-        <p className="auth-switch">
+        <p className="mt-6 mb-0 text-center text-[21px]">
           {mustSignInAgain ? (
-            <Link to="/signin">Revenir à la connexion</Link>
+            <Link className="font-semibold text-blue-600" to="/signin">Revenir à la connexion</Link>
           ) : (
             <button
               type="button"

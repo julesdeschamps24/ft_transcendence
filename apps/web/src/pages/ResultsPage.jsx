@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { apiRequest } from "../lib/api";
 import { rewardFrom } from "../lib/badges.js";
-import "./ResultsPage.css";
 
 export default function ResultsPage() {
   const { boardId } = useParams();
@@ -109,31 +108,31 @@ export default function ResultsPage() {
   const winnerNames = submissions.filter((submission) => winners.includes(submission.id)).map(authorName);
 
   return (
-    <main className="results-page">
-      <section className="results-content">
-        <p className="results-kicker">Fin de la partie</p>
-        <h1>Les dessins des joueurs</h1>
+    <main className="min-h-[65vh] box-border bg-gray-50 px-6 pt-[38px] pb-16 max-[520px]:px-4 max-[520px]:pt-7 max-[520px]:pb-12">
+      <section className="mx-auto w-full max-w-[1120px] text-center">
+        <p className="m-0 font-hand text-[25px] text-gray-400">Fin de la partie</p>
+        <h1 className="m-0 mb-2 font-hand text-[clamp(38px,6vw,58px)] text-gray-600">Les dessins des joueurs</h1>
         {theme && (
           <p className="m-0 mb-2 font-['Caveat'] text-3xl text-gray-600">
             Thème : <strong className="text-gray-800">{theme}</strong>
           </p>
         )}
         {myId === null ? (
-          <p className="results-progress">
+          <p className="mb-[26px] mt-0 text-gray-500">
             <Link to="/signin" className="font-bold text-blue-600 underline">
               Connecte-toi
             </Link>{" "}
             pour voir les résultats.
           </p>
         ) : (
-          <p className="results-progress">
+          <p className="mb-[26px] mt-0 text-gray-500">
             {isLoading
               ? "Chargement des dessins..."
               : `${submissions.length} / ${participantCount} dessins reçus`}
           </p>
         )}
-        {error && <p className="results-error" role="alert">{error}</p>}
-        {sessionError && <p className="results-error" role="alert">{sessionError}</p>}
+        {error && <p className="my-3.5 text-red-700" role="alert">{error}</p>}
+        {sessionError && <p className="my-3.5 text-red-700" role="alert">{sessionError}</p>}
         {winnerNames.length > 0 && (
           <p className="mx-auto my-4 w-fit rounded-xl bg-amber-100 px-5 py-3 text-2xl font-bold text-amber-800 shadow-[3px_4px_0_#fde68a]" role="status">
             {winnerNames.length === 1
@@ -148,20 +147,20 @@ export default function ResultsPage() {
               : "Vote pour ton dessin préféré, sauf le tien. Le vote est définitif."}
           </p>
         )}
-        <div className="results-grid">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(230px,1fr))] gap-5">
           {submissions.map((submission) => {
             const isWinner = winners.includes(submission.id);
             const isMine = submission.author.id === myId;
             const isMyVote = myVote === submission.id;
             return (
               <article
-                className={`result-card ${isWinner ? "outline-4 outline-amber-400" : ""} ${isMyVote && !isWinner ? "outline-4 outline-blue-300" : ""}`}
+                className={`overflow-hidden rounded-[14px] border border-gray-200 bg-white text-left shadow-[0_8px_18px_rgb(15_23_42_/_7%)] ${isWinner ? "outline-4 outline-amber-400" : ""} ${isMyVote && !isWinner ? "outline-4 outline-blue-300" : ""}`}
                 key={submission.id}
               >
-                <img src={submission.imageUrl} alt={submission.title} />
-                <div>
-                  <h2>{isWinner && <span aria-label="Gagnant">👑 </span>}{submission.title}</h2>
-                  <p>{authorName(submission)}</p>
+                <img className="block aspect-square w-full border-b border-gray-200 bg-white object-cover" src={submission.imageUrl} alt={submission.title} />
+                <div className="p-3 px-4">
+                  <h2 className="m-0 overflow-hidden text-ellipsis whitespace-nowrap font-hand text-[25px] text-gray-700">{isWinner && <span aria-label="Gagnant">👑 </span>}{submission.title}</h2>
+                  <p className="mt-0.5 mb-0 text-sm text-gray-500">{authorName(submission)}</p>
                   {allSubmitted && (
                     <div className="mt-2 flex items-center justify-between gap-2">
                       <span className="text-base text-gray-500">
@@ -189,7 +188,7 @@ export default function ResultsPage() {
           })}
         </div>
         {!isLoading && !allSubmitted && !error && (
-          <p className="results-waiting">En attente des autres joueurs. Cette page se met à jour automatiquement.</p>
+          <p className="mt-6 mb-0 text-gray-500">En attente des autres joueurs. Cette page se met à jour automatiquement.</p>
         )}
         {published && (
           <p className="mt-6 text-xl text-gray-600">
@@ -201,7 +200,7 @@ export default function ResultsPage() {
         )}
         {/* Publishing ends the round: only once the winner is known */}
         {!published && allSubmitted && winners.length > 0 && (
-          <button className="results-publish" type="button" disabled={isPublishing} onClick={publishAll}>
+          <button className="mt-7 cursor-pointer rounded-[10px] border-0 bg-blue-600 px-[22px] py-[13px] font-[inherit] font-bold text-white shadow-[4px_5px_0_#bfdbfe] disabled:cursor-wait disabled:opacity-65" type="button" disabled={isPublishing} onClick={publishAll}>
             {isPublishing ? "Publication..." : "Publier tous les dessins dans la galerie"}
           </button>
         )}

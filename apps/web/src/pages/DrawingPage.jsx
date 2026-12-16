@@ -3,7 +3,6 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import DrawingCanvas from "../components/drawing/DrawingCanvas";
 import { apiRequest } from "../lib/api";
 import { rewardFrom } from "../lib/badges.js";
-import "./DrawingPage.css";
 
 const ERRORS = {
   UNAUTHENTICATED: "Connecte-toi pour enregistrer ton dessin.",
@@ -164,11 +163,11 @@ export default function DrawingPage() {
   const heading = boardId ? "À toi de dessiner !" : challengeDay ? "Défi du jour" : null;
 
   return (
-    <main className="drawing-page">
-      <div className="drawing-page-content">
+    <main className="box-border flex w-full justify-center bg-[#f7f7f8] px-2.5 pt-4 pb-7 sm:px-6 sm:pt-[26px] sm:pb-11">
+      <div className="flex w-full max-w-[1180px] flex-col items-center gap-[18px]">
         {heading && (
           <header className="text-center lg:-order-2">
-            <h1 className="multiplayer-drawing-title">{heading}</h1>
+            <h1 className="m-0 font-hand text-[clamp(32px,5vw,46px)] text-gray-600">{heading}</h1>
             {theme && (
               <p className="m-0 font-['Caveat'] text-3xl text-gray-600">
                 {boardId ? "Thème : " : ""}
@@ -180,24 +179,25 @@ export default function DrawingPage() {
         <DrawingCanvas ref={canvasRef} players={[{ id: 1, name: "me" }]} myId={1} />
         {/* On a computer the canvas is taller than the screen: the form goes
             above it, so the publish button shows without scrolling */}
-        <form className="drawing-publish lg:-order-1" onSubmit={publishDrawing}>
-          <label htmlFor="drawing-title">Titre du dessin</label>
-          <div className="drawing-publish-row">
+        <form className="box-border w-full max-w-[820px] rounded-xl border border-gray-200 bg-white px-[18px] py-3.5 shadow-[0_5px_16px_rgb(15_23_42_/_7%)] lg:-order-1" onSubmit={publishDrawing}>
+          <label className="mb-[7px] block text-sm font-bold text-gray-600" htmlFor="drawing-title">Titre du dessin</label>
+          <div className="flex gap-2.5">
             <input
+              className="min-w-0 flex-1 rounded-lg border border-gray-300 px-3 py-2.5 font-[inherit] focus:border-blue-600 focus:outline-2 focus:outline-blue-200"
               id="drawing-title"
               value={title}
               onChange={(event) => setTitle(event.target.value)}
               maxLength={100}
               placeholder="Mon dessin"
             />
-            <button type="submit" disabled={isPublishing}>
+            <button className="cursor-pointer rounded-lg border-0 bg-blue-600 px-5 py-2.5 font-bold text-white disabled:cursor-wait disabled:opacity-65" type="submit" disabled={isPublishing}>
               {isPublishing
                 ? (boardId ? "Envoi..." : "Publication...")
                 : (boardId ? "Terminer le dessin" : challengeDay ? "Participer" : "Publier")}
             </button>
           </div>
           {status && (
-            <p role="status">
+            <p className="mt-2 mb-0 text-sm text-gray-600" role="status">
               {status}
               {alreadySubmitted && <> <Link to={`/results/${boardId}`}>Voir les résultats.</Link></>}
               {challengeDay && <> <Link to="/challenge">Voir le défi du jour.</Link></>}
